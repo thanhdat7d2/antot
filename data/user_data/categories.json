@@ -1,0 +1,40 @@
+{
+    "ingredient": [
+        "Dầu, mỡ, bơ",
+        "Gia vị, nước chấm",
+        "Hạt, quả giàu đạm, béo và sản phẩm chế biến",
+        "Khoai củ và sản phẩm chế biến",
+        "Ngũ cốc và sản phẩm chế biến",
+        "Nước giải khát",
+        "Quả chín",
+        "Rau, quả, củ dùng làm rau",
+        "Sữa và sản phẩm chế biến",
+        "Thịt và sản phẩm chế biến",
+        "Thủy sản và sản phẩm chế biến",
+        "Thức ăn truyền thống",
+        "Trứng và sản phẩm chế biến",
+        "Đồ hộp",
+        "Đồ ngọt (đường, bánh, mứt, kẹo)"
+    ],
+    "dish": [
+        "Burger, pizza [Burger, pizza]",
+        "Bánh canh, bánh đa, bún, cháo, súp, hoành thánh, hủ tiếu, miến, mỳ, phở, lẩu [Thick noodle soup, rice cracker noodles, rice vermicelli, congee, soup, wonton, hu tieu noodles, glass noodles, egg noodles, pho, hot pot]",
+        "Bánh đa, bún, phở [Thick rice noodle, rice vermicelli, pho]",
+        "Bún, cơm, xôi, cháo [Vermicelli, rice, sticky rice, porridge]",
+        "Chè, caramen, kem [Sweet soup, caramel pudding, ice cream]",
+        "Chè, các loại giải khát [Sweet soup, drinks]",
+        "Các loại bánh [Cakes]",
+        "Các loại trái cây [Fresh fruits]",
+        "Các món bánh, kẹo [Pastries, snacks, candies]",
+        "Các món chế biến sẵn [Ready-made foods]",
+        "Các món khác [Other food dishes]",
+        "Các món trứng, sữa và chế phẩm [Eggs, dairy products and derivatives]",
+        "Các món xôi, chè [Sticky rice dishes, sweet desserts]",
+        "Cơm các loại [A variety of rice dishes]",
+        "Cơm, cháo, xôi [Fried rice, rice congee, sticky rice]",
+        "Giải khát [Drinks]",
+        "Món canh [Món canh]",
+        "Món xào [Stir-fried dish]",
+        "Ngao, ốc [Clams, snails]"
+    ]
+}

@@ -1,0 +1,34 @@
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import Navbar from '@/components/layout/Navbar';
+import { ToastProvider } from '@/components/ui/ToastProvider';
+import './globals.css';
+
+const inter = Inter({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['300', '400', '500', '600', '700', '800'],
+  variable: '--font-inter',
+});
+
+export const metadata: Metadata = {
+  title: 'Antot - Hệ Thống Quản Lý Dinh Dưỡng Khoa Học',
+  description:
+    'Thiết kế chế độ ăn uống lành mạnh, theo dõi nhu cầu calo khuyến nghị theo tiêu chuẩn dinh dưỡng Việt Nam và quản lý thực đơn thông minh.',
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="vi" className={inter.variable}>
+      <body>
+        <ToastProvider>
+          <Navbar />
+          {children}
+        </ToastProvider>
+      </body>
+    </html>
+  );
+}
