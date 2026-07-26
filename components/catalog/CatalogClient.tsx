@@ -2,10 +2,22 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
-import { formatNutrientValue, normalizeImagePath, parseNutrient } from '@/lib/nutrition';
-import type { CategoriesData, DishItem, IngredientItem, MealItem } from '@/lib/types';
+import {
+  formatNutrientValue,
+  getDailyNeedsSummary,
+  getNutrientDailyProgress,
+  normalizeImagePath,
+} from '@/lib/nutrition';
+import type {
+  CategoriesData,
+  DishItem,
+  IngredientItem,
+  MealItem,
+  NutritionNeedsItem,
+  Profile,
+} from '@/lib/types';
+import { useTopBar } from '@/components/layout/TopBarContext';
 import { useToast } from '@/components/ui/ToastProvider';
-import NutritionChart from '@/components/catalog/NutritionChart';
 import IngredientModal from '@/components/catalog/IngredientModal';
 import DishModal from '@/components/catalog/DishModal';
 import MealModal from '@/components/catalog/MealModal';
@@ -22,6 +34,12 @@ type DetailItem = (IngredientItem | DishItem | MealItem) & {
   dishes?: { id: string | number; amount_g: number }[];
 };
 
+const CATALOG_TABS = [
+  { id: 'ingredient', label: 'Nguyên liệu' },
+  { id: 'dish', label: 'Món ăn' },
+  { id: 'meal', label: 'Bữa ăn' },
+];
+
 const EXCLUDED_DETAIL_KEYS = new Set([
   'id',
   'name',
@@ -35,14 +53,22 @@ const EXCLUDED_DETAIL_KEYS = new Set([
   'time_of_day',
 ]);
 
+function formatTargetNumber(val: number): string {
+  if (val >= 100) return Math.round(val).toString();
+  return Number(val.toFixed(1)).toString();
+}
+
 export default function CatalogClient() {
   const { showToast } = useToast();
+  const { setConfig } = useTopBar();
 
   const [activeTab, setActiveTab] = useState<CatalogTab>('ingredient');
   const [ingredients, setIngredients] = useState<IngredientItem[]>([]);
   const [dishes, setDishes] = useState<DishItem[]>([]);
   const [meals, setMeals] = useState<MealItem[]>([]);
   const [categories, setCategories] = useState<CategoriesData>({ ingredient: [], dish: [] });
+  const [needsDatabase, setNeedsDatabase] = useState<NutritionNeedsItem[]>([]);
+  const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -56,9 +82,25 @@ export default function CatalogClient() {
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<DetailItem | null>(null);
 
+  const switchTab = useCallback((tabId: string) => {
+    setActiveTab(tabId as CatalogTab);
+    setSearch('');
+    setCategoryFilter('');
+    setSelectedItem(null);
+  }, []);
+
+  useEffect(() => {
+    setConfig({
+      tabs: CATALOG_TABS,
+      activeTab,
+      onSelect: switchTab,
+    });
+    return () => setConfig(null);
+  }, [activeTab, setConfig, switchTab]);
+
   const loadData = useCallback(async () => {
     try {
-      const [baseIngs, customIngs, baseDishes, customDishes, mealsData, catsData] =
+      const [baseIngs, customIngs, baseDishes, customDishes, mealsData, catsData, needsData, profiles] =
         await Promise.all([
           api.get<IngredientItem[]>('/ingredients'),
           api.get<IngredientItem[]>('/custom_ingredients'),
@@ -66,6 +108,8 @@ export default function CatalogClient() {
           api.get<DishItem[]>('/custom_dishes'),
           api.get<MealItem[]>('/meals'),
           api.get<CategoriesData>('/categories'),
+          api.get<NutritionNeedsItem[]>('/needs'),
+          api.get<Profile[]>('/profile'),
         ]);
 
       setIngredients([
@@ -78,6 +122,8 @@ export default function CatalogClient() {
       ]);
       setMeals(mealsData);
       setCategories(catsData);
+      setNeedsDatabase(needsData);
+      setActiveProfile(profiles && profiles.length > 0 ? profiles[0] : null);
     } catch (error) {
       console.error('Error loading catalog data:', error);
       showToast('Không thể tải danh mục dữ liệu', 'danger');
@@ -88,12 +134,10 @@ export default function CatalogClient() {
     loadData();
   }, [loadData]);
 
-  const switchTab = (tab: CatalogTab) => {
-    setActiveTab(tab);
-    setSearch('');
-    setCategoryFilter('');
-    setSelectedItem(null);
-  };
+  const dailyNeedsSummary = useMemo(
+    () => getDailyNeedsSummary(activeProfile, needsDatabase),
+    [activeProfile, needsDatabase]
+  );
 
   const filteredItems = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -247,55 +291,29 @@ export default function CatalogClient() {
     }
   };
 
-  const detailMacros = useMemo(() => {
-    if (!selectedItem) return { energy: 0, protein: 0, fat: 0, carb: 0 };
-    return {
-      energy: parseNutrient(selectedItem.energy ?? selectedItem.energy_kcal),
-      protein: parseNutrient(selectedItem['Chất đạm'] ?? selectedItem.protein),
-      fat: parseNutrient(selectedItem['Chất béo (Fat)'] ?? selectedItem.fat),
-      carb: parseNutrient(selectedItem['Chất bột đường'] ?? selectedItem.carb),
-    };
-  }, [selectedItem]);
-
   const detailFields = useMemo(() => {
     if (!selectedItem) return [];
     return Object.entries(selectedItem)
       .filter(([key, val]) => !EXCLUDED_DETAIL_KEYS.has(key) && val !== undefined && val !== null)
-      .map(([key, val]) => ({ key, value: formatNutrientValue(val) }));
-  }, [selectedItem]);
+      .map(([key, val]) => {
+        const isPortion = key === 'portion';
+        const progress = isPortion
+          ? null
+          : getNutrientDailyProgress(key, val, dailyNeedsSummary);
+        return {
+          key,
+          isPortion,
+          formattedVal: formatNutrientValue(val),
+          progress,
+        };
+      });
+  }, [selectedItem, dailyNeedsSummary]);
 
   const detailImgUrl = normalizeImagePath(selectedItem?.img_path);
   const detailImgKey = selectedItem ? `detail-${selectedItem.id}-${detailImgUrl}` : '';
 
   return (
     <div className="catalog-shell">
-      {/* Tabs */}
-      <div className="catalog-top">
-        <div className="tabs">
-          <button
-            type="button"
-            className={`tab-btn${activeTab === 'ingredient' ? ' active' : ''}`}
-            onClick={() => switchTab('ingredient')}
-          >
-            Nguyên liệu
-          </button>
-          <button
-            type="button"
-            className={`tab-btn${activeTab === 'dish' ? ' active' : ''}`}
-            onClick={() => switchTab('dish')}
-          >
-            Món ăn
-          </button>
-          <button
-            type="button"
-            className={`tab-btn${activeTab === 'meal' ? ' active' : ''}`}
-            onClick={() => switchTab('meal')}
-          >
-            Bữa ăn
-          </button>
-        </div>
-      </div>
-
       {/* Search & Filter Bar (for Ingredients & Dishes) */}
       {activeTab !== 'meal' ? (
         <div className="search-container">
@@ -510,24 +528,67 @@ export default function CatalogClient() {
                 </div>
               )}
 
-              <NutritionChart
-                energy={detailMacros.energy}
-                protein={detailMacros.protein}
-                fat={detailMacros.fat}
-                carb={detailMacros.carb}
-              />
+              {/* Daily Need Reference Banner */}
+              <div className="nutrition-daily-banner">
+                <span>So với nhu cầu hàng ngày:</span>
+                <strong>{dailyNeedsSummary.label}</strong>
+              </div>
 
+              {/* Nutrient List with Daily Progress Bars */}
               <div className="nutrition-grid">
-                {detailFields.map((field) => (
-                  <div key={field.key} className="nutrition-row">
-                    <span>
-                      <strong>{field.key}</strong>
-                    </span>
-                    <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {field.value}
-                    </span>
-                  </div>
-                ))}
+                {detailFields.map((field) => {
+                  if (field.isPortion) {
+                    return (
+                      <div key={field.key} className="nutrition-row nutrition-portion-row">
+                        <span>
+                          <strong>Định lượng (portion)</strong>
+                        </span>
+                        <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                          {field.formattedVal}
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  const p = field.progress;
+                  const fillWidth = p ? Math.min(100, Math.max(0, p.pct)) : 0;
+                  const pctDisplay = p
+                    ? p.pct > 0 && p.pct < 1
+                      ? '<1%'
+                      : `${Math.round(p.pct)}%`
+                    : '—';
+
+                  let fillClass = 'nutrition-progress-fill';
+                  if (p) {
+                    if (p.isLimit) {
+                      if (p.pct > 100) fillClass += ' danger';
+                      else if (p.pct >= 75) fillClass += ' warning';
+                    } else if (p.pct >= 100) {
+                      fillClass += ' success';
+                    }
+                  }
+
+                  return (
+                    <div key={field.key} className="nutrition-progress-row">
+                      <div className="nutrition-progress-top">
+                        <span className="nutrition-field-name">{field.key}</span>
+                        <span className="nutrition-field-meta">
+                          <strong>{field.formattedVal}</strong>
+                          {p && (
+                            <span className="nutrition-target-ref">
+                              {' '}
+                              / {formatTargetNumber(p.target)} {p.unit}
+                            </span>
+                          )}
+                          <span className="nutrition-pct-pill">{pctDisplay}</span>
+                        </span>
+                      </div>
+                      <div className="nutrition-progress-track">
+                        <div className={fillClass} style={{ width: `${fillWidth}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

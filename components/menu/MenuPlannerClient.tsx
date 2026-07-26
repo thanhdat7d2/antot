@@ -12,8 +12,14 @@ import type {
   WeekMenu,
   WeekMenuDays,
 } from '@/lib/types';
+import { useTopBar } from '@/components/layout/TopBarContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import Modal from '@/components/ui/Modal';
+
+const MENU_TABS = [
+  { id: 'day', label: 'Thực đơn ngày' },
+  { id: 'week', label: 'Thực đơn tuần' },
+];
 
 interface SelectedDayMeal {
   id: string;
@@ -54,8 +60,18 @@ function getBarVariant(pct: number): string {
 
 export default function MenuPlannerClient() {
   const { showToast } = useToast();
+  const { setConfig } = useTopBar();
 
   const [activeTab, setActiveTab] = useState<'day' | 'week'>('day');
+
+  useEffect(() => {
+    setConfig({
+      tabs: MENU_TABS,
+      activeTab,
+      onSelect: (id) => setActiveTab(id as 'day' | 'week'),
+    });
+    return () => setConfig(null);
+  }, [activeTab, setConfig]);
   const [meals, setMeals] = useState<MealItem[]>([]);
   const [dayMenus, setDayMenus] = useState<DayMenu[]>([]);
   const [weekMenus, setWeekMenus] = useState<WeekMenu[]>([]);
@@ -366,23 +382,6 @@ export default function MenuPlannerClient() {
 
   return (
     <div className="container">
-      <div className="menu-tabs">
-        <button
-          type="button"
-          className={`tab-btn${activeTab === 'day' ? ' active' : ''}`}
-          onClick={() => setActiveTab('day')}
-        >
-          Thực đơn ngày
-        </button>
-        <button
-          type="button"
-          className={`tab-btn${activeTab === 'week' ? ' active' : ''}`}
-          onClick={() => setActiveTab('week')}
-        >
-          Thực đơn tuần
-        </button>
-      </div>
-
       <div className="menu-layout">
         {/* Left Side: Planner */}
         <div className="planner-card">

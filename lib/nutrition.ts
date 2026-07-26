@@ -252,3 +252,275 @@ export function getProfileTargetMacros(
     carb: getMidPoint(matched['Chất bột đường'], carbDiff),
   };
 }
+
+export interface DailyNutrientTarget {
+  target: number;
+  unit: string;
+  isLimit?: boolean;
+}
+
+export interface DailyNeedsSummary {
+  isProfileBased: boolean;
+  label: string;
+  needsByCanonical: Record<string, DailyNutrientTarget>;
+}
+
+const UPPER_LIMIT_KEYS = new Set([
+  'Natri',
+  'Muối',
+  'Cholesterol',
+  'Axit béo bão hòa tổng số',
+  'Sugars, total',
+  'Transfat',
+]);
+
+// Standard adult daily reference values (Vietnamese / WHO RDI) for nutrients not in needs.json
+const FALLBACK_ADULT_EXTRAS: Record<string, DailyNutrientTarget> = {
+  Kali: { target: 3500, unit: 'mg' },
+  Xơ: { target: 25, unit: 'g' },
+  Cholesterol: { target: 300, unit: 'mg', isLimit: true },
+  Nước: { target: 2500, unit: 'g' },
+  Photpho: { target: 700, unit: 'mg' },
+  'Vitamin B2': { target: 1.3, unit: 'mg' },
+  'Vitamin B3': { target: 16, unit: 'mg' },
+  'Vitamin B5': { target: 5, unit: 'mg' },
+  'Vitamin B12': { target: 2.4, unit: 'mcg' },
+  'Vitamin E': { target: 15, unit: 'mg' },
+  'Vitamin K': { target: 90, unit: 'mcg' },
+  Đồng: { target: 0.9, unit: 'mg' },
+  Mangan: { target: 2.3, unit: 'mg' },
+  Selen: { target: 55, unit: 'mcg' },
+  'Axit béo bão hòa tổng số': { target: 20, unit: 'g', isLimit: true },
+  'Axit béo không bão hòa đơn tổng số': { target: 30, unit: 'g' },
+  'Axit béo không bão hòa đa tổng số': { target: 18, unit: 'g' },
+  'Sugars, total': { target: 50, unit: 'g', isLimit: true },
+  'ß-carotene': { target: 4800, unit: 'mcg' },
+  Retinol: { target: 800, unit: 'mcg' },
+  // Essential amino acids (WHO adult ~60kg daily requirement)
+  Tryptophan: { target: 240, unit: 'mg' },
+  Threonine: { target: 900, unit: 'mg' },
+  Isoleucine: { target: 1200, unit: 'mg' },
+  Leucine: { target: 2340, unit: 'mg' },
+  Lysine: { target: 1800, unit: 'mg' },
+  Methionine: { target: 624, unit: 'mg' },
+  Cystine: { target: 246, unit: 'mg' },
+  Phenylalanine: { target: 750, unit: 'mg' },
+  Tyrosine: { target: 750, unit: 'mg' },
+  Valine: { target: 1560, unit: 'mg' },
+  Histidine: { target: 600, unit: 'mg' },
+};
+
+const NUTRIENT_KEY_ALIASES: Record<string, string> = {
+  energy: 'Năng lượng',
+  energy_kcal: 'Năng lượng',
+  'Năng lượng': 'Năng lượng',
+  protein: 'Chất đạm',
+  'Chất đạm': 'Chất đạm',
+  fat: 'Chất béo',
+  Lipid: 'Chất béo',
+  'Chất béo': 'Chất béo',
+  'Chất béo (Fat)': 'Chất béo',
+  carb: 'Chất bột đường',
+  Carbohydrate: 'Chất bột đường',
+  CarbGlucid: 'Chất bột đường',
+  'Chất bột đường': 'Chất bột đường',
+  Canxi: 'Canxi',
+  'Sắt': 'Sắt',
+  Natri: 'Natri',
+  'Kẽm': 'Kẽm',
+  Magie: 'Magie',
+  'Magỉ': 'Magie',
+  'Muối': 'Muối',
+  'Vit A-RAE': 'Vitamin A',
+  'Vit A- RE': 'Vitamin A',
+  'Vitamin A': 'Vitamin A',
+  'Vit C': 'Vitamin C',
+  'Vitamin C': 'Vitamin C',
+  'Vit D (D2 +D3)': 'Vitamin D',
+  'Vit D3 (cholecalciferol)': 'Vitamin D',
+  'Vit D2 (ergocalciferol)': 'Vitamin D',
+  'Vitamin D': 'Vitamin D',
+  'Vitamin B1 (Thiamin)': 'Vitamin B1',
+  'Vitamin B1': 'Vitamin B1',
+  'Vit B6': 'Vitamin B6',
+  'Vitamin B6': 'Vitamin B6',
+  'Folate tổng số': 'Axit folic',
+  'Folate, food': 'Axit folic',
+  'Folate, DFE': 'Axit folic',
+  'Axit folic': 'Axit folic',
+  Kali: 'Kali',
+  Potassium: 'Kali',
+  'Xơ': 'Xơ',
+  'Chất xơ': 'Xơ',
+  Cholesterol: 'Cholesterol',
+  'Nước': 'Nước',
+  Photpho: 'Photpho',
+  'Vitamin B2 (Riboflavin)': 'Vitamin B2',
+  'Vitamin B3 (Niacin)': 'Vitamin B3',
+  'Vitamin B5 (axit pantothenic)': 'Vitamin B5',
+  'Vit B12': 'Vitamin B12',
+  'Vit E': 'Vitamin E',
+  'Vit K (phylloquinone)': 'Vitamin K',
+  'Đồng': 'Đồng',
+  Mangan: 'Mangan',
+  Selen: 'Selen',
+  'Axit béo bão hòa tổng số': 'Axit béo bão hòa tổng số',
+  'Axit béo không bão hòa đơn tổng số': 'Axit béo không bão hòa đơn tổng số',
+  'Axit béo không bão hòa đa tổng số': 'Axit béo không bão hòa đa tổng số',
+  'MUFA+PUFA': 'Axit béo không bão hòa đơn tổng số',
+  'Sugars, total': 'Sugars, total',
+  'ß-carotene': 'ß-carotene',
+  'Beta-carote': 'ß-carotene',
+  Retinol: 'Retinol',
+  Tryptophan: 'Tryptophan',
+  Threonine: 'Threonine',
+  Isoleucine: 'Isoleucine',
+  Leucine: 'Leucine',
+  Lysine: 'Lysine',
+  Methionine: 'Methionine',
+  Cystine: 'Cystine',
+  Phenylalanine: 'Phenylalanine',
+  Tyrosine: 'Tyrosine',
+  Valine: 'Valine',
+  Histidine: 'Histidine',
+};
+
+function parseNeedsTarget(rawVal: unknown, diff = 0): { value: number; unit: string } | null {
+  if (typeof rawVal !== 'string') return null;
+  const parts = rawVal.split('#');
+  const rangeStr = parts[0] || '';
+  const unit = (parts[1] || '').trim();
+  const rangeParts = rangeStr.split('-');
+  if (rangeParts.length !== 2) return null;
+
+  const min = parseFloat(rangeParts[0]);
+  const max = parseFloat(rangeParts[1]);
+  if (Number.isNaN(min) || Number.isNaN(max)) return null;
+
+  // For upper-limit ranges like "0-2000.0" (Natri) or "0-5.0" (Muối), use max as the daily limit
+  const baseVal = min === 0 && max > 0 ? max : (min + max) / 2;
+  const adjusted = Math.max(0, baseVal + diff);
+  return adjusted > 0 ? { value: adjusted, unit } : null;
+}
+
+export function getDailyNeedsSummary(
+  profile: Profile | null,
+  needsDb: NutritionNeedsItem[]
+): DailyNeedsSummary {
+  const needsByCanonical: Record<string, DailyNutrientTarget> = { ...FALLBACK_ADULT_EXTRAS };
+
+  // Try matching active profile first
+  if (profile && needsDb.length > 0) {
+    const age = calculateAge(profile.dob);
+    if (age) {
+      const ageGroup = getAgeGroup(age.years, age.totalMonths);
+      const rules = getFieldRules(age.totalMonths, profile.gender);
+      const matched = matchNeedsRecord(
+        needsDb,
+        ageGroup,
+        profile.gender,
+        profile.labor_level || 'N/A',
+        profile.physiological_condition || 'N/A',
+        rules.disableLabor,
+        rules.disablePhys
+      );
+
+      if (matched) {
+        const speed = Number(profile.goal_speed) || 0;
+        const diffs = calculateGoalDiffs(profile.goal, speed);
+
+        for (const [key, val] of Object.entries(matched)) {
+          if (key === 'target') continue;
+          let diff = 0;
+          if (key === 'Năng lượng') diff = diffs.eDiff;
+          else if (key === 'Chất đạm') diff = diffs.proteinDiff;
+          else if (key === 'Chất béo') diff = diffs.fatDiff;
+          else if (key === 'Chất bột đường') diff = diffs.carbDiff;
+
+          const parsed = parseNeedsTarget(val, diff);
+          if (parsed) {
+            needsByCanonical[key] = {
+              target: parsed.value,
+              unit: parsed.unit,
+              isLimit: UPPER_LIMIT_KEYS.has(key),
+            };
+          }
+        }
+
+        return {
+          isProfileBased: true,
+          label: `Hồ sơ của bạn (${profile.name || ageGroup})`,
+          needsByCanonical,
+        };
+      }
+    }
+  }
+
+  // Fallback: average Vietnamese adult (mean of 18-29 Nam & Nữ, Trung bình labor level)
+  const adultMale = needsDb.find((n) =>
+    n.target.some(
+      (t) => t.age_group === '18-29 tuổi' && t.gender === 'Nam' && t.labor_level === 'Trung bình'
+    )
+  );
+  const adultFemale = needsDb.find((n) =>
+    n.target.some(
+      (t) =>
+        t.age_group === '18-29 tuổi' &&
+        t.gender === 'Nữ' &&
+        t.labor_level === 'Trung bình' &&
+        t.physiological_condition === 'Không có thai'
+    )
+  );
+
+  const records = [adultMale, adultFemale].filter(Boolean) as NutritionNeedsItem[];
+  if (records.length > 0) {
+    const allKeys = Object.keys(records[0]).filter((k) => k !== 'target');
+    for (const key of allKeys) {
+      const parsedList = records
+        .map((r) => parseNeedsTarget(r[key]))
+        .filter(Boolean) as { value: number; unit: string }[];
+      if (parsedList.length > 0) {
+        const avg = parsedList.reduce((sum, p) => sum + p.value, 0) / parsedList.length;
+        needsByCanonical[key] = {
+          target: avg,
+          unit: parsedList[0].unit,
+          isLimit: UPPER_LIMIT_KEYS.has(key),
+        };
+      }
+    }
+  }
+
+  return {
+    isProfileBased: false,
+    label: 'Người Việt trưởng thành trung bình',
+    needsByCanonical,
+  };
+}
+
+export function getNutrientDailyProgress(
+  fieldKey: string,
+  rawVal: unknown,
+  summary: DailyNeedsSummary
+): {
+  current: number;
+  target: number;
+  unit: string;
+  pct: number;
+  isLimit: boolean;
+} | null {
+  const canonical = NUTRIENT_KEY_ALIASES[fieldKey];
+  if (!canonical) return null;
+  const targetInfo = summary.needsByCanonical[canonical];
+  if (!targetInfo || targetInfo.target <= 0) return null;
+
+  const current = parseNutrient(rawVal);
+  const pct = (current / targetInfo.target) * 100;
+
+  return {
+    current,
+    target: targetInfo.target,
+    unit: targetInfo.unit,
+    pct,
+    isLimit: Boolean(targetInfo.isLimit),
+  };
+}

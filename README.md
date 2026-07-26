@@ -13,7 +13,7 @@ A full-stack **Next.js (App Router) + React + TypeScript** web application for s
   - Weight management goals (**Maintain**, **Gain**, **Lose**) with target date estimation and automatic macro/calorie range adjustments.
 - **Food, Ingredient & Meal Catalog (`/catalog`)**
   - Searchable, category-filterable split-screen catalog covering Vietnamese ingredients and prepared dishes.
-  - Interactive **Chart.js** nutritional breakdown (Energy, Protein, Fat, Carbohydrates) plus full micronutrient details.
+  - Per-nutrient horizontal progress bars comparing each nutrient's amount against the user's personalized daily requirement (or the average Vietnamese adult RDA when no profile is configured).
   - Custom Ingredient, Custom Dish (auto-computed from ingredient weights), and Custom Meal builders.
   - Category Manager (add, rename, delete with cascading updates) and image upload support.
 - **Daily & Weekly Menu Planner (`/menu`)**

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import Navbar from '@/components/layout/Navbar';
+import { TopBarProvider } from '@/components/layout/TopBarContext';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import './globals.css';
 
@@ -11,7 +12,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Antot - Hệ Thống Quản Lý Dinh Dưỡng Khoa Học',
+  title: 'Quản Lý Dinh Dưỡng',
   description:
     'Thiết kế chế độ ăn uống lành mạnh, theo dõi nhu cầu calo khuyến nghị theo tiêu chuẩn dinh dưỡng Việt Nam và quản lý thực đơn thông minh.',
 };
@@ -25,8 +26,10 @@ export default function RootLayout({
     <html lang="vi" className={inter.variable}>
       <body>
         <ToastProvider>
-          <Navbar />
-          {children}
+          <TopBarProvider>
+            <Navbar />
+            {children}
+          </TopBarProvider>
         </ToastProvider>
       </body>
     </html>
