@@ -24,61 +24,37 @@ const GOAL_OPTIONS: { value: GoalType; label: string }[] = [
   { value: 'Giảm cân', label: 'Giảm cân' },
 ];
 
-export default function ProfileClient() {
+export interface ProfileInitialData {
+  needs: NutritionNeedsItem[];
+  activeProfile: Profile | null;
+}
+
+export default function ProfileClient({ initialData }: { initialData: ProfileInitialData }) {
   const { showToast } = useToast();
 
-  const [needsDatabase, setNeedsDatabase] = useState<NutritionNeedsItem[]>([]);
-  const [fullName, setFullName] = useState('');
-  const [dob, setDob] = useState('');
-  const [gender, setGender] = useState<Gender>('Nam');
-  const [laborLevel, setLaborLevel] = useState('N/A');
-  const [physStatus, setPhysStatus] = useState('N/A');
-  const [pathology, setPathology] = useState('Không');
-  const [athlete, setAthlete] = useState(false);
+  const p = initialData.activeProfile;
+  const [needsDatabase] = useState<NutritionNeedsItem[]>(initialData.needs);
+  const [fullName, setFullName] = useState(p?.name || '');
+  const [dob, setDob] = useState(p?.dob || '');
+  const [gender, setGender] = useState<Gender>(p?.gender || 'Nam');
+  const [laborLevel, setLaborLevel] = useState(p?.labor_level || 'N/A');
+  const [physStatus, setPhysStatus] = useState(p?.physiological_condition || 'N/A');
+  const [pathology, setPathology] = useState(p?.pathology || 'Không');
+  const [athlete, setAthlete] = useState(Boolean(p?.athlete));
 
-  const [measureDate, setMeasureDate] = useState('');
-  const [height, setHeight] = useState('');
-  const [weight, setWeight] = useState('');
+  const [measureDate, setMeasureDate] = useState(p?.measure_date || '');
+  const [height, setHeight] = useState(p?.height ? String(p.height) : '');
+  const [weight, setWeight] = useState(p?.weight ? String(p.weight) : '');
 
-  const [activeGoal, setActiveGoal] = useState<GoalType>('Duy trì');
-  const [goalWeight, setGoalWeight] = useState('');
-  const [goalSpeed, setGoalSpeed] = useState('');
+  const [activeGoal, setActiveGoal] = useState<GoalType>(p?.goal || 'Duy trì');
+  const [goalWeight, setGoalWeight] = useState(p?.goal_weight != null ? String(p.goal_weight) : '');
+  const [goalSpeed, setGoalSpeed] = useState(p?.goal_speed != null ? String(p.goal_speed) : '');
 
   useEffect(() => {
-    setMeasureDate(getTodayISO());
-
-    async function loadInitial() {
-      try {
-        const [needsData, profiles] = await Promise.all([
-          api.get<NutritionNeedsItem[]>('/needs'),
-          api.get<Profile[]>('/profile'),
-        ]);
-        setNeedsDatabase(needsData);
-
-        if (profiles && profiles.length > 0) {
-          const p = profiles[0];
-          setFullName(p.name || '');
-          setDob(p.dob || '');
-          setGender(p.gender || 'Nam');
-          setLaborLevel(p.labor_level || 'N/A');
-          setPhysStatus(p.physiological_condition || 'N/A');
-          setPathology(p.pathology || 'Không');
-          setAthlete(Boolean(p.athlete));
-          setMeasureDate(p.measure_date || getTodayISO());
-          setHeight(p.height ? String(p.height) : '');
-          setWeight(p.weight ? String(p.weight) : '');
-          setActiveGoal(p.goal || 'Duy trì');
-          setGoalWeight(p.goal_weight != null ? String(p.goal_weight) : '');
-          setGoalSpeed(p.goal_speed != null ? String(p.goal_speed) : '');
-        }
-      } catch (err) {
-        console.error('Failed to load profile data:', err);
-        showToast('Không thể tải cơ sở dữ liệu nhu cầu dinh dưỡng', 'danger');
-      }
+    if (!measureDate) {
+      setMeasureDate(getTodayISO());
     }
-
-    loadInitial();
-  }, [showToast]);
+  }, [measureDate]);
 
   const ageInfo = useMemo(() => calculateAge(dob), [dob]);
   const ageGroup = useMemo(

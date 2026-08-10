@@ -2,6 +2,15 @@ import fs from 'fs/promises';
 import path from 'path';
 import { NextResponse } from 'next/server';
 
+const MIME_TO_EXT: Record<string, string> = {
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/avif': '.avif',
+};
+
 export async function POST(request: Request) {
   try {
     const uploadType = request.headers.get('x-upload-type') || 'dish';
@@ -16,15 +25,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const origFilename = path.basename(file.name);
-    const ext = path.extname(origFilename).toLowerCase() || '.png';
-    const filename = itemId
-      ? `${itemId.replace(/[^a-zA-Z0-9_-]/g, '')}${ext}`
-      : origFilename;
+    const origFilename = path.basename(file.name || 'pasted-image.png');
+    const extFromName = path.extname(origFilename).toLowerCase();
+    const ext = extFromName || MIME_TO_EXT[file.type] || '.png';
+
+    const safeItemId = itemId ? itemId.replace(/[^a-zA-Z0-9_-]/g, '') : '';
+    const filename = safeItemId ? `${safeItemId}${ext}` : origFilename;
 
     const folder = uploadType === 'dish' ? 'dish_img' : 'ingredient_img';
     const targetDir = path.join(process.cwd(), 'public', folder);
     await fs.mkdir(targetDir, { recursive: true });
+
+    // Remove older image variants for the same itemId if extension changed
+    if (safeItemId) {
+      const possibleExts = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif'];
+      await Promise.all(
+        possibleExts
+          .filter((e) => e !== ext)
+          .map((e) => fs.unlink(path.join(targetDir, `${safeItemId}${e}`)).catch(() => {}))
+      );
+    }
 
     const buffer = Buffer.from(await file.arrayBuffer());
     await fs.writeFile(path.join(targetDir, filename), buffer);

@@ -1,4 +1,4 @@
-# Antot (Ăn Tốt) — Scientific Vietnamese Nutrition Planner
+# Ăn Tốt — Scientific Vietnamese Nutrition Planner
 
 A full-stack **Next.js (App Router) + React + TypeScript** web application for scientific nutrition planning, personal BMI & daily nutritional requirement tracking, food/ingredient cataloging, and daily/weekly meal evaluation based on Vietnamese Food Composition datasets.
 
@@ -96,13 +96,13 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### Available Scripts
 
-| Command | Description |
-| :--- | :--- |
-| `npm run dev` | Start Next.js development server |
-| `npm run build` | Create an optimized production build |
-| `npm run start` | Start the production server |
+| Command             | Description                                   |
+| :------------------ | :-------------------------------------------- |
+| `npm run dev`       | Start Next.js development server              |
+| `npm run build`     | Create an optimized production build          |
+| `npm run start`     | Start the production server                   |
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
-| `npm run lint` | Run ESLint across the codebase |
+| `npm run lint`      | Run ESLint across the codebase                |
 
 ---
 

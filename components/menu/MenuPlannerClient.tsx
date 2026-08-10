@@ -58,7 +58,16 @@ function getBarVariant(pct: number): string {
   return 'danger';
 }
 
-export default function MenuPlannerClient() {
+export interface MenuInitialData {
+  meals: MealItem[];
+  dayMenus: DayMenu[];
+  weekMenus: WeekMenu[];
+  needs: NutritionNeedsItem[];
+  dishes: DishItem[];
+  activeProfile: Profile | null;
+}
+
+export default function MenuPlannerClient({ initialData }: { initialData: MenuInitialData }) {
   const { showToast } = useToast();
   const { setConfig } = useTopBar();
 
@@ -72,12 +81,12 @@ export default function MenuPlannerClient() {
     });
     return () => setConfig(null);
   }, [activeTab, setConfig]);
-  const [meals, setMeals] = useState<MealItem[]>([]);
-  const [dayMenus, setDayMenus] = useState<DayMenu[]>([]);
-  const [weekMenus, setWeekMenus] = useState<WeekMenu[]>([]);
-  const [needsDatabase, setNeedsDatabase] = useState<NutritionNeedsItem[]>([]);
-  const [dishes, setDishes] = useState<DishItem[]>([]);
-  const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
+  const [meals, setMeals] = useState<MealItem[]>(initialData.meals);
+  const [dayMenus, setDayMenus] = useState<DayMenu[]>(initialData.dayMenus);
+  const [weekMenus, setWeekMenus] = useState<WeekMenu[]>(initialData.weekMenus);
+  const [needsDatabase, setNeedsDatabase] = useState<NutritionNeedsItem[]>(initialData.needs);
+  const [dishes, setDishes] = useState<DishItem[]>(initialData.dishes);
+  const [activeProfile, setActiveProfile] = useState<Profile | null>(initialData.activeProfile);
 
   // Day form state
   const [selectedDayMenuId, setSelectedDayMenuId] = useState('');
@@ -114,10 +123,6 @@ export default function MenuPlannerClient() {
       showToast('Không thể tải thông tin thực đơn', 'danger');
     }
   }, [showToast]);
-
-  useEffect(() => {
-    loadAllData();
-  }, [loadAllData]);
 
   const targetNeeds = useMemo(() => {
     if (!activeProfile || !needsDatabase.length) return null;

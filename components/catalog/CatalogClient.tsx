@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import {
   formatNutrientValue,
   getDailyNeedsSummary,
   getNutrientDailyProgress,
   normalizeImagePath,
+  parseNutrient,
 } from '@/lib/nutrition';
 import type {
   CategoriesData,
@@ -34,6 +35,15 @@ type DetailItem = (IngredientItem | DishItem | MealItem) & {
   dishes?: { id: string | number; amount_g: number }[];
 };
 
+export interface CatalogInitialData {
+  ingredients: IngredientItem[];
+  dishes: DishItem[];
+  meals: MealItem[];
+  categories: CategoriesData;
+  needs: NutritionNeedsItem[];
+  activeProfile: Profile | null;
+}
+
 const CATALOG_TABS = [
   { id: 'ingredient', label: 'Nguyên liệu' },
   { id: 'dish', label: 'Món ăn' },
@@ -53,27 +63,41 @@ const EXCLUDED_DETAIL_KEYS = new Set([
   'time_of_day',
 ]);
 
+const PAGE_SIZE = 60;
+
 function formatTargetNumber(val: number): string {
   if (val >= 100) return Math.round(val).toString();
   return Number(val.toFixed(1)).toString();
 }
 
-export default function CatalogClient() {
+export default function CatalogClient({ initialData }: { initialData: CatalogInitialData }) {
   const { showToast } = useToast();
   const { setConfig } = useTopBar();
 
-  const [activeTab, setActiveTab] = useState<CatalogTab>('ingredient');
-  const [ingredients, setIngredients] = useState<IngredientItem[]>([]);
-  const [dishes, setDishes] = useState<DishItem[]>([]);
-  const [meals, setMeals] = useState<MealItem[]>([]);
-  const [categories, setCategories] = useState<CategoriesData>({ ingredient: [], dish: [] });
-  const [needsDatabase, setNeedsDatabase] = useState<NutritionNeedsItem[]>([]);
-  const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
+  const [activeTab, setActiveTab] = useState<CatalogTab>('dish');
+  const [ingredients, setIngredients] = useState<IngredientItem[]>(initialData.ingredients);
+  const [dishes, setDishes] = useState<DishItem[]>(initialData.dishes);
+  const [meals, setMeals] = useState<MealItem[]>(initialData.meals);
+  const [categories, setCategories] = useState<CategoriesData>(initialData.categories);
+  const [needsDatabase] = useState<NutritionNeedsItem[]>(initialData.needs);
+  const [activeProfile] = useState<Profile | null>(initialData.activeProfile);
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [selectedItem, setSelectedItem] = useState<DetailItem | null>(null);
+  const [selectedItem, setSelectedItem] = useState<DetailItem | null>(
+    initialData.dishes[0] ?? initialData.ingredients[0] ?? null
+  );
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [imgVersions, setImgVersions] = useState<Record<string, number>>({});
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  // Image focus & paste state
+  const [imgFocused, setImgFocused] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [optimisticPreview, setOptimisticPreview] = useState<string | null>(null);
+  const imgBoxRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   // Modal states
   const [ingModalOpen, setIngModalOpen] = useState(false);
@@ -82,12 +106,35 @@ export default function CatalogClient() {
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<DetailItem | null>(null);
 
-  const switchTab = useCallback((tabId: string) => {
-    setActiveTab(tabId as CatalogTab);
-    setSearch('');
-    setCategoryFilter('');
-    setSelectedItem(null);
-  }, []);
+  const switchTab = useCallback(
+    (tabId: string) => {
+      const next = tabId as CatalogTab;
+      setActiveTab(next);
+      setSearch('');
+      setCategoryFilter('');
+      setVisibleCount(PAGE_SIZE);
+      setImgFocused(false);
+      setOptimisticPreview(null);
+      if (next === 'ingredient') {
+        setSelectedItem(ingredients[0] ?? null);
+      } else if (next === 'dish') {
+        setSelectedItem(dishes[0] ?? null);
+      } else {
+        setSelectedItem(
+          meals[0]
+            ? {
+                ...meals[0],
+                is_custom: true,
+                category: 'Bữa ăn',
+                name_vn: meals[0].name,
+                name_en: `Thời điểm: ${meals[0].time_of_day}`,
+              }
+            : null
+        );
+      }
+    },
+    [ingredients, dishes, meals]
+  );
 
   useEffect(() => {
     setConfig({
@@ -98,9 +145,9 @@ export default function CatalogClient() {
     return () => setConfig(null);
   }, [activeTab, setConfig, switchTab]);
 
-  const loadData = useCallback(async () => {
+  const reloadData = useCallback(async () => {
     try {
-      const [baseIngs, customIngs, baseDishes, customDishes, mealsData, catsData, needsData, profiles] =
+      const [baseIngs, customIngs, baseDishes, customDishes, mealsData, catsData] =
         await Promise.all([
           api.get<IngredientItem[]>('/ingredients'),
           api.get<IngredientItem[]>('/custom_ingredients'),
@@ -108,8 +155,6 @@ export default function CatalogClient() {
           api.get<DishItem[]>('/custom_dishes'),
           api.get<MealItem[]>('/meals'),
           api.get<CategoriesData>('/categories'),
-          api.get<NutritionNeedsItem[]>('/needs'),
-          api.get<Profile[]>('/profile'),
         ]);
 
       setIngredients([
@@ -122,17 +167,11 @@ export default function CatalogClient() {
       ]);
       setMeals(mealsData);
       setCategories(catsData);
-      setNeedsDatabase(needsData);
-      setActiveProfile(profiles && profiles.length > 0 ? profiles[0] : null);
     } catch (error) {
-      console.error('Error loading catalog data:', error);
-      showToast('Không thể tải danh mục dữ liệu', 'danger');
+      console.error('Error reloading catalog data:', error);
+      showToast('Không thể tải lại danh mục dữ liệu', 'danger');
     }
   }, [showToast]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
 
   const dailyNeedsSummary = useMemo(
     () => getDailyNeedsSummary(activeProfile, needsDatabase),
@@ -152,6 +191,139 @@ export default function CatalogClient() {
       return matchesSearch && matchesCat;
     });
   }, [activeTab, ingredients, dishes, search, categoryFilter]);
+
+  // Reset pagination when filter/search changes
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [search, categoryFilter, activeTab]);
+
+  // Progressive infinite scroll for 60fps smoothness
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || visibleCount >= filteredItems.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filteredItems.length));
+        }
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [visibleCount, filteredItems.length]);
+
+  const visibleItems = useMemo(
+    () => filteredItems.slice(0, visibleCount),
+    [filteredItems, visibleCount]
+  );
+
+  // Shared image save handler (used by both file picker and clipboard paste)
+  const saveImageFile = useCallback(
+    async (file: File, source: 'paste' | 'upload') => {
+      if (!selectedItem || activeTab === 'meal') return;
+
+      const uploadType: 'dish' | 'ingredient' = activeTab === 'dish' ? 'dish' : 'ingredient';
+      const targetId = selectedItem.id;
+      const isCustom = Boolean(selectedItem.is_custom);
+
+      const previewUrl = URL.createObjectURL(file);
+      setOptimisticPreview(previewUrl);
+      setUploadingImage(true);
+
+      try {
+        const res = await api.uploadImage(file, uploadType, targetId);
+        if (res.status !== 'success' || !res.img_path) {
+          throw new Error(res.message || 'Upload failed');
+        }
+
+        await api.post('/update_item', {
+          id: targetId,
+          type: uploadType,
+          is_custom: isCustom,
+          fields: { img_path: res.img_path },
+        });
+
+        const newPath = res.img_path;
+        const version = Date.now();
+        const key = `${uploadType}-${targetId}`;
+
+        // Update local state immediately for instant feedback
+        setImgVersions((prev) => ({ ...prev, [key]: version }));
+        setBrokenImages((prev) => {
+          const next = { ...prev };
+          delete next[key];
+          delete next[`detail-${targetId}-${normalizeImagePath(newPath)}`];
+          return next;
+        });
+
+        if (uploadType === 'dish') {
+          setDishes((prev) =>
+            prev.map((d) => (String(d.id) === String(targetId) ? { ...d, img_path: newPath } : d))
+          );
+        } else {
+          setIngredients((prev) =>
+            prev.map((i) => (String(i.id) === String(targetId) ? { ...i, img_path: newPath } : i))
+          );
+        }
+
+        setSelectedItem((prev) =>
+          prev && String(prev.id) === String(targetId) ? { ...prev, img_path: newPath } : prev
+        );
+
+        showToast(
+          source === 'paste'
+            ? 'Đã dán và lưu ảnh vào cơ sở dữ liệu!'
+            : 'Cập nhật ảnh thành công!'
+        );
+      } catch (err) {
+        console.error(err);
+        showToast('Không thể lưu ảnh. Vui lòng thử lại.', 'danger');
+      } finally {
+        setUploadingImage(false);
+        setOptimisticPreview(null);
+        URL.revokeObjectURL(previewUrl);
+      }
+    },
+    [activeTab, selectedItem, showToast]
+  );
+
+  // Listen for clipboard paste when the detail image is focused
+  useEffect(() => {
+    if (!imgFocused || activeTab === 'meal' || !selectedItem) return;
+
+    const handleWindowPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            e.preventDefault();
+            const ext = item.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+            const file = new File([blob], `pasted.${ext}`, { type: item.type });
+            void saveImageFile(file, 'paste');
+            return;
+          }
+        }
+      }
+      showToast('Clipboard không chứa hình ảnh. Hãy copy ảnh rồi nhấn Ctrl+V.', 'danger');
+    };
+
+    window.addEventListener('paste', handleWindowPaste);
+    return () => window.removeEventListener('paste', handleWindowPaste);
+  }, [imgFocused, activeTab, selectedItem, saveImageFile, showToast]);
+
+  const handleImageFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      void saveImageFile(file, 'upload');
+    }
+    e.target.value = '';
+  };
 
   const handleOpenCreate = () => {
     setEditingItem(null);
@@ -188,7 +360,7 @@ export default function CatalogClient() {
         showToast('Đã xóa bữa ăn');
       }
       setSelectedItem(null);
-      await loadData();
+      await reloadData();
     } catch (err) {
       console.error(err);
       showToast('Không thể xóa mục này', 'danger');
@@ -206,7 +378,7 @@ export default function CatalogClient() {
       await api.post('/custom_ingredients', updatedList);
       showToast('Đã lưu nguyên liệu tùy chỉnh thành công!');
       setIngModalOpen(false);
-      await loadData();
+      await reloadData();
     } catch (err) {
       console.error(err);
       showToast('Không thể lưu nguyên liệu', 'danger');
@@ -224,7 +396,7 @@ export default function CatalogClient() {
       await api.post('/custom_dishes', updatedList);
       showToast('Đã lưu món ăn tùy chỉnh thành công!');
       setDishModalOpen(false);
-      await loadData();
+      await reloadData();
     } catch (err) {
       console.error(err);
       showToast('Không thể lưu món ăn', 'danger');
@@ -241,7 +413,7 @@ export default function CatalogClient() {
       await api.post('/meals', updatedList);
       showToast('Đã lưu bữa ăn thành công!');
       setMealModalOpen(false);
-      await loadData();
+      await reloadData();
     } catch (err) {
       console.error(err);
       showToast('Không thể lưu bữa ăn', 'danger');
@@ -258,36 +430,10 @@ export default function CatalogClient() {
       await api.post('/categories', payload);
       showToast('Đã lưu danh mục và cập nhật các mặt hàng!');
       setCatModalOpen(false);
-      await loadData();
+      await reloadData();
     } catch (err) {
       console.error(err);
       showToast('Lỗi khi lưu danh mục', 'danger');
-    }
-  };
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !selectedItem) return;
-
-    const uploadType: 'dish' | 'ingredient' = activeTab === 'dish' ? 'dish' : 'ingredient';
-    try {
-      const res = await api.uploadImage(file, uploadType, selectedItem.id);
-      if (res.status === 'success' && res.img_path) {
-        await api.post('/update_item', {
-          id: selectedItem.id,
-          type: uploadType,
-          is_custom: Boolean(selectedItem.is_custom),
-          fields: { img_path: res.img_path },
-        });
-        showToast('Cập nhật ảnh thành công!');
-        setSelectedItem((prev) => (prev ? { ...prev, img_path: res.img_path } : null));
-        await loadData();
-      } else {
-        showToast('Lỗi tải tệp ảnh lên', 'danger');
-      }
-    } catch (err) {
-      console.error(err);
-      showToast('Lỗi kết nối khi tải ảnh', 'danger');
     }
   };
 
@@ -309,26 +455,73 @@ export default function CatalogClient() {
       });
   }, [selectedItem, dailyNeedsSummary]);
 
-  const detailImgUrl = normalizeImagePath(selectedItem?.img_path);
-  const detailImgKey = selectedItem ? `detail-${selectedItem.id}-${detailImgUrl}` : '';
+  const macroHighlights = useMemo(() => {
+    if (!selectedItem) return [];
+    const defs = [
+      { key: 'energy', label: 'Năng lượng', unit: 'kcal', raw: selectedItem.energy },
+      { key: 'Chất đạm', label: 'Chất đạm', unit: 'g', raw: selectedItem['Chất đạm'] },
+      { key: 'Chất béo (Fat)', label: 'Chất béo', unit: 'g', raw: selectedItem['Chất béo (Fat)'] },
+      {
+        key: 'Chất bột đường',
+        label: 'Tinh bột',
+        unit: 'g',
+        raw: selectedItem['Chất bột đường'],
+      },
+    ];
+    return defs.map((d) => {
+      const val = parseNutrient(d.raw);
+      const prog = getNutrientDailyProgress(d.key, d.raw, dailyNeedsSummary);
+      return {
+        label: d.label,
+        displayVal: `${Number(val.toFixed(1))} ${d.unit}`,
+        pct: prog ? Math.round(prog.pct) : 0,
+      };
+    });
+  }, [selectedItem, dailyNeedsSummary]);
+
+  const selectedImgKey =
+    selectedItem && activeTab !== 'meal' ? `${activeTab}-${selectedItem.id}` : '';
+  const baseDetailImgUrl = normalizeImagePath(selectedItem?.img_path);
+  const detailImgUrl = optimisticPreview
+    ? optimisticPreview
+    : baseDetailImgUrl
+      ? `${baseDetailImgUrl}${imgVersions[selectedImgKey] ? `?v=${imgVersions[selectedImgKey]}` : ''}`
+      : null;
 
   return (
     <div className="catalog-shell">
-      {/* Search & Filter Bar (for Ingredients & Dishes) */}
+      {/* Toolbar */}
       {activeTab !== 'meal' ? (
         <div className="search-container">
-          <input
-            type="text"
-            className="search-bar"
-            placeholder={
-              activeTab === 'ingredient' ? 'Tìm kiếm nguyên liệu...' : 'Tìm kiếm món ăn...'
-            }
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <div className="search-input-wrap">
+            <span className="search-icon" aria-hidden="true">
+              ⌕
+            </span>
+            <input
+              type="text"
+              className="search-bar"
+              placeholder={
+                activeTab === 'ingredient'
+                  ? `Tìm trong ${ingredients.length} nguyên liệu...`
+                  : `Tìm trong ${dishes.length} món ăn...`
+              }
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={() => setSearch('')}
+                aria-label="Xóa tìm kiếm"
+              >
+                ×
+              </button>
+            )}
+          </div>
+
           <select
-            className="form-control"
-            style={{ maxWidth: 250 }}
+            className="form-control category-select"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
           >
@@ -339,25 +532,33 @@ export default function CatalogClient() {
               </option>
             ))}
           </select>
+
           <button
             type="button"
-            className="btn"
+            className="btn btn-icon"
             title="Quản lý danh mục"
-            style={{ padding: '10px 15px', fontSize: 16 }}
             onClick={() => setCatModalOpen(true)}
           >
-            ✏️
+            Danh mục
           </button>
+
           <button type="button" className="btn btn-primary" onClick={handleOpenCreate}>
-            {activeTab === 'ingredient' ? 'TẠO NGUYÊN LIỆU MỚI' : 'TẠO MÓN ĂN MỚI'}
+            {activeTab === 'ingredient' ? '+ Nguyên liệu' : '+ Món ăn'}
           </button>
         </div>
       ) : (
         <div className="meal-horizontal-selector">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 16,
+            }}
+          >
             <div className="meal-list">
               {meals.length === 0 ? (
-                <div style={{ color: 'var(--text-secondary)', fontStyle: 'italic' }}>
+                <div style={{ color: 'var(--text-secondary)', fontStyle: 'italic', fontSize: 14 }}>
                   Chưa có bữa ăn tùy chỉnh nào được tạo. Nhấn nút tạo bữa ăn bên phải!
                 </div>
               ) : (
@@ -381,7 +582,7 @@ export default function CatalogClient() {
               )}
             </div>
             <button type="button" className="btn btn-primary" onClick={handleOpenCreate}>
-              TẠO BỮA ĂN MỚI
+              + Bữa ăn mới
             </button>
           </div>
         </div>
@@ -392,58 +593,80 @@ export default function CatalogClient() {
         {/* Left: Results Grid */}
         <div className="results-zone">
           {activeTab === 'meal' ? (
-            <div style={{ padding: 20 }}>
-              <h4 className="section-title">Chọn bữa ăn từ thanh trượt ở trên</h4>
+            <div className="meal-guide-card">
+              <h4 className="section-title">Danh sách bữa ăn tùy chỉnh</h4>
               <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
-                Bữa ăn hiển thị dưới dạng chữ in hoa. Khi chọn, bữa ăn được phóng lớn và hiển thị
-                chi tiết dinh dưỡng ở khung bên phải.
+                Chọn một bữa ăn từ thanh trượt phía trên để xem phân tích dinh dưỡng chi tiết so
+                với nhu cầu hàng ngày của bạn.
               </p>
             </div>
           ) : (
-            <div className="results-grid">
-              {filteredItems.length === 0 ? (
-                <div
-                  style={{
-                    gridColumn: '1 / -1',
-                    textAlign: 'center',
-                    color: 'var(--text-secondary)',
-                    padding: 40,
-                    fontStyle: 'italic',
-                  }}
-                >
-                  Không tìm thấy kết quả phù hợp.
+            <>
+              <div className="results-meta">
+                <span>
+                  Hiển thị <strong>{visibleItems.length}</strong> / {filteredItems.length} kết quả
+                </span>
+              </div>
+              <div className="results-grid">
+                {visibleItems.length === 0 ? (
+                  <div className="empty-grid-state">Không tìm thấy kết quả phù hợp.</div>
+                ) : (
+                  visibleItems.map((item) => {
+                    const rawImgUrl = normalizeImagePath(item.img_path);
+                    const imgKey = `${activeTab}-${item.id}`;
+                    const version = imgVersions[imgKey];
+                    const imgUrl = rawImgUrl
+                      ? `${rawImgUrl}${version ? `?v=${version}` : ''}`
+                      : null;
+                    const isSelected =
+                      selectedItem && String(selectedItem.id) === String(item.id);
+                    const kcal = Math.round(parseNutrient(item.energy));
+                    const protein = Number(parseNutrient(item['Chất đạm']).toFixed(1));
+
+                    return (
+                      <div
+                        key={String(item.id)}
+                        className={`catalog-card${isSelected ? ' active' : ''}`}
+                        onClick={() => {
+                          setSelectedItem(item);
+                          setImgFocused(false);
+                          setOptimisticPreview(null);
+                        }}
+                      >
+                        {item.is_custom && <span className="card-badge">Tự tạo</span>}
+                        <div className="card-img-frame">
+                          {imgUrl && !brokenImages[imgKey] ? (
+                            <img
+                              className="card-img"
+                              src={imgUrl}
+                              alt={item.name_vn || 'Food image'}
+                              loading="lazy"
+                              decoding="async"
+                              onError={() =>
+                                setBrokenImages((prev) => ({ ...prev, [imgKey]: true }))
+                              }
+                            />
+                          ) : (
+                            <div className="card-img img-placeholder">Chưa có ảnh</div>
+                          )}
+                        </div>
+                        <div className="card-body">
+                          <span className="card-name-vn">{item.name_vn || 'Chưa đặt tên'}</span>
+                          <span className="card-macro-pill">
+                            {kcal} kcal · {protein}g đạm
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+              {visibleCount < filteredItems.length && (
+                <div ref={loadMoreRef} className="load-more-sentinel">
+                  Đang tải thêm...
                 </div>
-              ) : (
-                filteredItems.map((item) => {
-                  const imgUrl = normalizeImagePath(item.img_path);
-                  const imgKey = `${activeTab}-${item.id}`;
-                  const isSelected = selectedItem && String(selectedItem.id) === String(item.id);
-                  return (
-                    <div
-                      key={String(item.id)}
-                      className={`catalog-card${isSelected ? ' active' : ''}`}
-                      onClick={() => setSelectedItem(item)}
-                    >
-                      {item.is_custom && <span className="card-badge">Tự tạo</span>}
-                      {imgUrl && !brokenImages[imgKey] ? (
-                        <img
-                          className="card-img"
-                          src={imgUrl}
-                          alt={item.name_vn || 'Food image'}
-                          loading="lazy"
-                          onError={() =>
-                            setBrokenImages((prev) => ({ ...prev, [imgKey]: true }))
-                          }
-                        />
-                      ) : (
-                        <div className="card-img img-placeholder">No image</div>
-                      )}
-                      <span className="card-name-vn">{item.name_vn || 'Chưa đặt tên'}</span>
-                    </div>
-                  );
-                })
               )}
-            </div>
+            </>
           )}
         </div>
 
@@ -454,64 +677,132 @@ export default function CatalogClient() {
               Chọn một mặt hàng để xem giá trị dinh dưỡng chi tiết.
             </div>
           ) : (
-            <div>
+            <div className="detail-inner">
               <div className="detail-header-info">
-                <div className="detail-img-container">
-                  {detailImgUrl && !brokenImages[detailImgKey] ? (
+                <div
+                  ref={imgBoxRef}
+                  tabIndex={activeTab !== 'meal' ? 0 : -1}
+                  role={activeTab !== 'meal' ? 'button' : undefined}
+                  aria-label={
+                    activeTab !== 'meal'
+                      ? 'Nhấn để chọn ảnh, sau đó dán (Ctrl+V) để thay ảnh'
+                      : undefined
+                  }
+                  className={`detail-img-container${imgFocused ? ' focused' : ''}${
+                    uploadingImage ? ' uploading' : ''
+                  }`}
+                  onClick={() => {
+                    if (activeTab !== 'meal') {
+                      imgBoxRef.current?.focus();
+                      setImgFocused(true);
+                    }
+                  }}
+                  onFocus={() => {
+                    if (activeTab !== 'meal') setImgFocused(true);
+                  }}
+                  onBlur={() => setImgFocused(false)}
+                >
+                  {detailImgUrl && !brokenImages[selectedImgKey] ? (
                     <img
                       src={detailImgUrl}
                       alt={selectedItem.name_vn || 'Item'}
                       onError={() =>
-                        setBrokenImages((prev) => ({ ...prev, [detailImgKey]: true }))
+                        setBrokenImages((prev) => ({ ...prev, [selectedImgKey]: true }))
                       }
                     />
                   ) : (
                     <div className="img-placeholder" style={{ width: '100%', height: '100%' }}>
-                      No image
+                      Chưa có ảnh
                     </div>
                   )}
+
                   {activeTab !== 'meal' && (
-                    <div className="upload-overlay">
-                      <label htmlFor="img-upload-input" className="upload-label">
-                        Thay đổi ảnh
-                      </label>
+                    <>
+                      {uploadingImage ? (
+                        <div className="paste-status-badge">Đang lưu ảnh...</div>
+                      ) : imgFocused ? (
+                        <div className="paste-status-badge active">Ctrl+V để dán ảnh</div>
+                      ) : (
+                        <div className="paste-hover-hint">Nhấn chọn · Ctrl+V</div>
+                      )}
+                      <button
+                        type="button"
+                        className="img-file-trigger"
+                        title="Chọn tệp ảnh từ máy"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          fileInputRef.current?.click();
+                        }}
+                      >
+                        ↑
+                      </button>
                       <input
+                        ref={fileInputRef}
                         type="file"
-                        id="img-upload-input"
                         style={{ display: 'none' }}
                         accept="image/*"
-                        onChange={handleImageUpload}
+                        onChange={handleImageFileInput}
                       />
-                    </div>
+                    </>
                   )}
                 </div>
 
                 <div className="detail-names">
-                  <span className="detail-category">{selectedItem.category || ''}</span>
-                  <h3 className="detail-name-vn">{selectedItem.name_vn || ''}</h3>
-                  <h4 className="detail-name-en">{selectedItem.name_en || ''}</h4>
-                  <span className="detail-id">ID: {String(selectedItem.id)}</span>
+                  {selectedItem.category && (
+                    <span className="detail-category">{selectedItem.category}</span>
+                  )}
+                  <h2 className="detail-name-vn">{selectedItem.name_vn || ''}</h2>
+                  {selectedItem.name_en && (
+                    <p className="detail-name-en">{selectedItem.name_en}</p>
+                  )}
+                  <div className="detail-meta-row">
+                    <span className="detail-id">ID: {String(selectedItem.id)}</span>
+                    {activeTab !== 'meal' && (
+                      <span className="detail-paste-tip">
+                        Nhấn vào ảnh rồi <strong>Ctrl+V</strong> để dán ảnh mới
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
               {selectedItem.is_custom && (
                 <div className="detail-actions">
                   <button type="button" className="btn" onClick={handleOpenEdit}>
-                    CHỈNH SỬA CHI TIẾT
+                    Chỉnh sửa chi tiết
                   </button>
                   <button
                     type="button"
                     className="btn btn-danger"
                     onClick={handleDeleteSelected}
                   >
-                    XÓA
+                    Xóa
                   </button>
                 </div>
               )}
 
+              {/* 4 Macro Summary Tiles */}
+              <div className="macro-tiles-grid">
+                {macroHighlights.map((m) => (
+                  <div key={m.label} className="macro-tile">
+                    <span className="macro-tile-label">{m.label}</span>
+                    <strong className="macro-tile-val">{m.displayVal}</strong>
+                    <div className="macro-tile-bar">
+                      <div
+                        className="macro-tile-fill"
+                        style={{ width: `${Math.min(100, m.pct)}%` }}
+                      />
+                    </div>
+                    <span className="macro-tile-pct">{m.pct}% / ngày</span>
+                  </div>
+                ))}
+              </div>
+
               {activeTab === 'meal' && (
-                <div style={{ marginTop: 20 }}>
-                  <h4 className="section-title">Danh sách món ăn trong bữa</h4>
+                <div style={{ marginBottom: 20 }}>
+                  <h4 className="section-title" style={{ fontSize: 14, marginBottom: 12 }}>
+                    Danh sách món ăn trong bữa
+                  </h4>
                   <ul className="dish-list">
                     {(selectedItem.dishes || []).map((md, idx) => {
                       const dishObj = dishes.find((d) => String(d.id) === String(md.id));
@@ -530,7 +821,7 @@ export default function CatalogClient() {
 
               {/* Daily Need Reference Banner */}
               <div className="nutrition-daily-banner">
-                <span>So với nhu cầu hàng ngày:</span>
+                <span>Định mức tham chiếu hàng ngày</span>
                 <strong>{dailyNeedsSummary.label}</strong>
               </div>
 
