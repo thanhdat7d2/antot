@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { NextResponse } from 'next/server';
+import { isDevDatabaseWritable } from '@/lib/storage';
 
 const MIME_TO_EXT: Record<string, string> = {
   'image/png': '.png',
@@ -12,6 +13,12 @@ const MIME_TO_EXT: Record<string, string> = {
 };
 
 export async function POST(request: Request) {
+  if (!isDevDatabaseWritable()) {
+    return NextResponse.json(
+      { status: 'error', message: 'Uploading to official database is only available in developer mode.' },
+      { status: 403 }
+    );
+  }
   try {
     const uploadType = request.headers.get('x-upload-type') || 'dish';
     const itemId = request.headers.get('x-item-id');
@@ -32,7 +39,12 @@ export async function POST(request: Request) {
     const safeItemId = itemId ? itemId.replace(/[^a-zA-Z0-9_-]/g, '') : '';
     const filename = safeItemId ? `${safeItemId}${ext}` : origFilename;
 
-    const folder = uploadType === 'dish' ? 'dish_img' : 'ingredient_img';
+    const folder =
+      uploadType === 'dish'
+        ? 'dish_img'
+        : uploadType === 'meal'
+          ? 'meal_img'
+          : 'ingredient_img';
     const targetDir = path.join(process.cwd(), 'public', folder);
     await fs.mkdir(targetDir, { recursive: true });
 

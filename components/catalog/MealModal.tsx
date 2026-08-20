@@ -126,6 +126,7 @@ export default function MealModal({
       'Chất bột đường': `${totals.carb.toFixed(1)}#g`,
       Natri: `${totals.sodium.toFixed(1)}#mg`,
       Canxi: `${totals.calcium.toFixed(1)}#mg`,
+      ...(editingItem?.img_path ? { img_path: editingItem.img_path } : {}),
     };
     await onSave(mealData);
   };

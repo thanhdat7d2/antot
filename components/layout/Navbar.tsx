@@ -6,9 +6,9 @@ import { usePathname } from 'next/navigation';
 import { useTopBar } from '@/components/layout/TopBarContext';
 
 const NAV_ITEMS = [
-  { href: '/catalog', label: 'Catalog' },
-  { href: '/menu', label: 'Menu' },
-  { href: '/profile', label: 'Profile' },
+  { href: '/catalog', label: 'Danh mục' },
+  { href: '/menu', label: 'Thực đơn' },
+  { href: '/profile', label: 'Hồ sơ' },
 ];
 
 export default function Navbar() {

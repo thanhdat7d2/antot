@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   getCategories,
+  isDevDatabaseWritable,
   readBaseData,
   readUserData,
   writeBaseData,
@@ -21,6 +22,12 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!isDevDatabaseWritable()) {
+    return NextResponse.json(
+      { status: 'error', message: 'Category updates are restricted to developer mode.' },
+      { status: 403 }
+    );
+  }
   const body = (await request.json()) as SaveCategoriesBody;
   const { type: catType, categories: newCats = [], rename_map: renameMap = {}, deleted = [] } = body;
 

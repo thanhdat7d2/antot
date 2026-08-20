@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/api';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   adjustNutrientRange,
   calculateAge,
@@ -16,6 +15,7 @@ import {
   shouldHideBMI,
 } from '@/lib/nutrition';
 import type { Gender, GoalType, NutritionNeedsItem, Profile } from '@/lib/types';
+import { useUserData } from '@/components/providers/UserDataProvider';
 import { useToast } from '@/components/ui/ToastProvider';
 
 const GOAL_OPTIONS: { value: GoalType; label: string }[] = [
@@ -26,35 +26,52 @@ const GOAL_OPTIONS: { value: GoalType; label: string }[] = [
 
 export interface ProfileInitialData {
   needs: NutritionNeedsItem[];
-  activeProfile: Profile | null;
 }
 
 export default function ProfileClient({ initialData }: { initialData: ProfileInitialData }) {
   const { showToast } = useToast();
+  const { workspace, hydrated, setProfile, exportToFile, importFromFile, resetWorkspace } =
+    useUserData();
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
-  const p = initialData.activeProfile;
   const [needsDatabase] = useState<NutritionNeedsItem[]>(initialData.needs);
-  const [fullName, setFullName] = useState(p?.name || '');
-  const [dob, setDob] = useState(p?.dob || '');
-  const [gender, setGender] = useState<Gender>(p?.gender || 'Nam');
-  const [laborLevel, setLaborLevel] = useState(p?.labor_level || 'N/A');
-  const [physStatus, setPhysStatus] = useState(p?.physiological_condition || 'N/A');
-  const [pathology, setPathology] = useState(p?.pathology || 'Không');
-  const [athlete, setAthlete] = useState(Boolean(p?.athlete));
+  const [fullName, setFullName] = useState('');
+  const [dob, setDob] = useState('');
+  const [gender, setGender] = useState<Gender>('Nam');
+  const [laborLevel, setLaborLevel] = useState('N/A');
+  const [physStatus, setPhysStatus] = useState('N/A');
+  const [pathology, setPathology] = useState('Không');
+  const [athlete, setAthlete] = useState(false);
 
-  const [measureDate, setMeasureDate] = useState(p?.measure_date || '');
-  const [height, setHeight] = useState(p?.height ? String(p.height) : '');
-  const [weight, setWeight] = useState(p?.weight ? String(p.weight) : '');
+  const [measureDate, setMeasureDate] = useState('');
+  const [height, setHeight] = useState('');
+  const [weight, setWeight] = useState('');
 
-  const [activeGoal, setActiveGoal] = useState<GoalType>(p?.goal || 'Duy trì');
-  const [goalWeight, setGoalWeight] = useState(p?.goal_weight != null ? String(p.goal_weight) : '');
-  const [goalSpeed, setGoalSpeed] = useState(p?.goal_speed != null ? String(p.goal_speed) : '');
+  const [activeGoal, setActiveGoal] = useState<GoalType>('Duy trì');
+  const [goalWeight, setGoalWeight] = useState('');
+  const [goalSpeed, setGoalSpeed] = useState('');
 
   useEffect(() => {
-    if (!measureDate) {
+    if (!hydrated) return;
+    const p = workspace.profile;
+    if (p) {
+      setFullName(p.name || '');
+      setDob(p.dob || '');
+      setGender(p.gender || 'Nam');
+      setLaborLevel(p.labor_level || 'N/A');
+      setPhysStatus(p.physiological_condition || 'N/A');
+      setPathology(p.pathology || 'Không');
+      setAthlete(Boolean(p.athlete));
+      setMeasureDate(p.measure_date || getTodayISO());
+      setHeight(p.height ? String(p.height) : '');
+      setWeight(p.weight ? String(p.weight) : '');
+      setActiveGoal(p.goal || 'Duy trì');
+      setGoalWeight(p.goal_weight != null ? String(p.goal_weight) : '');
+      setGoalSpeed(p.goal_speed != null ? String(p.goal_speed) : '');
+    } else {
       setMeasureDate(getTodayISO());
     }
-  }, [measureDate]);
+  }, [hydrated, workspace.profile]);
 
   const ageInfo = useMemo(() => calculateAge(dob), [dob]);
   const ageGroup = useMemo(
@@ -116,7 +133,7 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const profileData: Profile = {
       name: fullName,
@@ -134,14 +151,48 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
       goal_speed: activeGoal !== 'Duy trì' ? parseFloat(goalSpeed) || null : null,
     };
 
+    setProfile(profileData);
+    showToast('Đã lưu hồ sơ vào thiết bị của bạn!');
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
     try {
-      await api.post('/profile', [profileData]);
-      showToast('Hồ sơ và mục tiêu dinh dưỡng đã được lưu thành công!');
+      await importFromFile(file);
+      showToast('Đã tải dữ liệu cá nhân từ tệp thành công!');
     } catch (err) {
-      console.error('Save profile error:', err);
-      showToast('Không thể lưu hồ sơ cá nhân', 'danger');
+      console.error(err);
+      showToast('Không thể đọc tệp dữ liệu. Hãy chọn tệp .json hợp lệ.', 'danger');
+    } finally {
+      e.target.value = '';
     }
   };
+
+  const handleReset = () => {
+    if (!confirm('Xóa toàn bộ dữ liệu cá nhân (hồ sơ, món tự tạo, bữa ăn, thực đơn) trên trình duyệt này?')) {
+      return;
+    }
+    resetWorkspace();
+    setFullName('');
+    setDob('');
+    setGender('Nam');
+    setLaborLevel('N/A');
+    setPhysStatus('N/A');
+    setPathology('Không');
+    setAthlete(false);
+    setHeight('');
+    setWeight('');
+    setActiveGoal('Duy trì');
+    setGoalWeight('');
+    setGoalSpeed('');
+    showToast('Đã đặt lại dữ liệu cục bộ.');
+  };
+
+  const overrideCount =
+    Object.keys(workspace.ingredientOverrides).length +
+    Object.keys(workspace.dishOverrides).length;
+  const customCount = workspace.customIngredients.length + workspace.customDishes.length;
 
   const nutrientEntries = useMemo(() => {
     if (!matchedNeeds) return [];
@@ -163,6 +214,47 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
 
   return (
     <div className="container">
+      {/* Local User Data File Bar */}
+      <div className="user-data-bar">
+        <div className="user-data-info">
+          <strong>Dữ liệu cá nhân lưu cục bộ (không gửi lên máy chủ)</strong>
+          <span>
+            {customCount} mục tự tạo · {overrideCount} chỉnh sửa cá nhân · {workspace.meals.length}{' '}
+            bữa ăn · {workspace.dayMenus.length} thực đơn ngày · {workspace.weekMenus.length} thực
+            đơn tuần
+          </span>
+        </div>
+        <div className="user-data-actions">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              exportToFile();
+              showToast('Đã tải xuống tệp sao lưu dữ liệu (.json)!');
+            }}
+          >
+            Lưu ra tệp (.json)
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => importInputRef.current?.click()}
+          >
+            Mở tệp dữ liệu
+          </button>
+          <button type="button" className="btn btn-danger" onClick={handleReset}>
+            Đặt lại
+          </button>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json"
+            style={{ display: 'none' }}
+            onChange={handleImportFile}
+          />
+        </div>
+      </div>
+
       <div className="profile-layout">
         {/* Left Panel: Profile Input Form */}
         <div className="profile-card">

@@ -127,3 +127,16 @@ export interface MacroTargets {
   fat: number;
   carb: number;
 }
+
+export interface UserWorkspaceData {
+  version: number;
+  exportedAt?: string;
+  profile: Profile | null;
+  customIngredients: IngredientItem[];
+  customDishes: DishItem[];
+  ingredientOverrides: Record<string, Partial<IngredientItem>>;
+  dishOverrides: Record<string, Partial<DishItem>>;
+  meals: MealItem[];
+  dayMenus: DayMenu[];
+  weekMenus: WeekMenu[];
+}

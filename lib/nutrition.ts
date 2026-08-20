@@ -10,10 +10,43 @@ export function parseNutrient(val: unknown): number {
 
 export function normalizeImagePath(imgPath?: string): string | null {
   if (!imgPath) return null;
-  if (imgPath.startsWith('http://') || imgPath.startsWith('https://') || imgPath.startsWith('/')) {
+  if (
+    imgPath.startsWith('http://') ||
+    imgPath.startsWith('https://') ||
+    imgPath.startsWith('data:') ||
+    imgPath.startsWith('blob:') ||
+    imgPath.startsWith('/')
+  ) {
     return imgPath;
   }
   return `/${imgPath}`;
+}
+
+const NON_NUTRIENT_KEYS = new Set([
+  'id',
+  'name',
+  'name_vn',
+  'name_en',
+  'category',
+  'portion',
+  'img_path',
+  'is_custom',
+  'ingredients',
+  'dishes',
+  'time_of_day',
+]);
+
+export function hasMissingNutrition(item: Record<string, unknown>): boolean {
+  let sawAnyNutrientField = false;
+  for (const [key, val] of Object.entries(item)) {
+    if (NON_NUTRIENT_KEYS.has(key)) continue;
+    if (val === undefined || val === null || val === '') continue;
+    sawAnyNutrientField = true;
+    if (parseNutrient(val) > 0) {
+      return false;
+    }
+  }
+  return true || !sawAnyNutrientField;
 }
 
 export function formatNutrientValue(rawVal: unknown): string {

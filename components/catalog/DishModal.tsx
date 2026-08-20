@@ -41,12 +41,31 @@ export default function DishModal({
   const [builderIngredients, setBuilderIngredients] = useState<BuilderEntry[]>([]);
   const [selectorOpen, setSelectorOpen] = useState(false);
 
+  // Direct nutrition fields for editing standard dishes (without ingredient composition)
+  const [energy, setEnergy] = useState('');
+  const [protein, setProtein] = useState('');
+  const [fat, setFat] = useState('');
+  const [carb, setCarb] = useState('');
+  const [sodium, setSodium] = useState('0');
+  const [calcium, setCalcium] = useState('0');
+
+  const isDirectNutritionEdit = Boolean(
+    editingItem && (!editingItem.is_custom || !editingItem.ingredients?.length)
+  );
+
   useEffect(() => {
     if (!open) return;
     if (editingItem) {
       setNameVn(editingItem.name_vn || '');
       setNameEn(editingItem.name_en || '');
       setCategory(editingItem.category || '');
+      setEnergy(String(parseNutrient(editingItem.energy)));
+      setProtein(String(parseNutrient(editingItem['Chất đạm'])));
+      setFat(String(parseNutrient(editingItem['Chất béo (Fat)'])));
+      setCarb(String(parseNutrient(editingItem['Chất bột đường'])));
+      setSodium(String(parseNutrient(editingItem.Natri)));
+      setCalcium(String(parseNutrient(editingItem.Canxi)));
+
       const restored: BuilderEntry[] = [];
       for (const li of editingItem.ingredients || []) {
         const ingObj = allIngredients.find((ig) => String(ig.id) === String(li.id));
@@ -70,6 +89,12 @@ export default function DishModal({
       setNameEn('');
       setCategory('');
       setBuilderIngredients([]);
+      setEnergy('');
+      setProtein('');
+      setFat('');
+      setCarb('');
+      setSodium('0');
+      setCalcium('0');
     }
   }, [open, editingItem, allIngredients]);
 
@@ -113,6 +138,24 @@ export default function DishModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (isDirectNutritionEdit && editingItem) {
+      const updatedDish: DishItem = {
+        ...editingItem,
+        category,
+        name_vn: nameVn,
+        name_en: nameEn,
+        energy: `${(parseFloat(energy) || 0).toFixed(1)}#kcal`,
+        'Chất đạm': `${(parseFloat(protein) || 0).toFixed(1)}#g`,
+        'Chất béo (Fat)': `${(parseFloat(fat) || 0).toFixed(1)}#g`,
+        'Chất bột đường': `${(parseFloat(carb) || 0).toFixed(1)}#g`,
+        Natri: `${(parseFloat(sodium) || 0).toFixed(1)}#mg`,
+        Canxi: `${(parseFloat(calcium) || 0).toFixed(1)}#mg`,
+      };
+      await onSave(updatedDish);
+      return;
+    }
+
     if (builderIngredients.length === 0) {
       showToast('Vui lòng chọn ít nhất 1 nguyên liệu cho món ăn!', 'danger');
       return;
@@ -175,78 +218,158 @@ export default function DishModal({
             />
           </div>
 
-          <h4 style={{ margin: '20px 0 10px 0', fontSize: 13, textTransform: 'uppercase' }}>
-            Nguyên liệu tạo thành
-          </h4>
-          <div className="builder-list">
-            {builderIngredients.length === 0 ? (
-              <div
-                style={{
-                  textAlign: 'center',
-                  color: 'var(--text-secondary)',
-                  padding: 10,
-                  fontStyle: 'italic',
-                  fontSize: 13,
-                }}
-              >
-                Chưa chọn nguyên liệu nào.
-              </div>
-            ) : (
-              builderIngredients.map((bi, idx) => (
-                <div key={String(bi.id)} className="builder-row">
-                  <span className="builder-name">{bi.name}</span>
+          {isDirectNutritionEdit ? (
+            <>
+              <h4 style={{ margin: '18px 0 10px 0', fontSize: 13, textTransform: 'uppercase' }}>
+                Giá trị dinh dưỡng
+              </h4>
+              <div className="form-row">
+                <div className="form-group">
+                  <label className="form-label">Năng lượng (kcal)</label>
                   <input
                     type="number"
-                    className="form-control builder-input"
-                    min={1}
-                    value={bi.amount_g}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value) || 0;
-                      setBuilderIngredients((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, amount_g: val } : item))
-                      );
-                    }}
+                    className="form-control"
+                    step="0.1"
+                    value={energy}
+                    onChange={(e) => setEnergy(e.target.value)}
+                    required
                   />
-                  <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>g</span>
-                  <button
-                    type="button"
-                    className="builder-remove"
-                    onClick={() =>
-                      setBuilderIngredients((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                  >
-                    Xóa
-                  </button>
                 </div>
-              ))
-            )}
-          </div>
-          <button
-            type="button"
-            className="btn"
-            style={{ marginTop: 10, width: '100%' }}
-            onClick={() => setSelectorOpen(true)}
-          >
-            + THÊM NGUYÊN LIỆU
-          </button>
+                <div className="form-group">
+                  <label className="form-label">Chất đạm (g)</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    step="0.1"
+                    value={protein}
+                    onChange={(e) => setProtein(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label className="form-label">Chất béo (g)</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    step="0.1"
+                    value={fat}
+                    onChange={(e) => setFat(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Chất bột đường (g)</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    step="0.1"
+                    value={carb}
+                    onChange={(e) => setCarb(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label className="form-label">Natri (mg)</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    step="0.1"
+                    value={sodium}
+                    onChange={(e) => setSodium(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Canxi (mg)</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    step="0.1"
+                    value={calcium}
+                    onChange={(e) => setCalcium(e.target.value)}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <h4 style={{ margin: '20px 0 10px 0', fontSize: 13, textTransform: 'uppercase' }}>
+                Nguyên liệu tạo thành
+              </h4>
+              <div className="builder-list">
+                {builderIngredients.length === 0 ? (
+                  <div
+                    style={{
+                      textAlign: 'center',
+                      color: 'var(--text-secondary)',
+                      padding: 10,
+                      fontStyle: 'italic',
+                      fontSize: 13,
+                    }}
+                  >
+                    Chưa chọn nguyên liệu nào.
+                  </div>
+                ) : (
+                  builderIngredients.map((bi, idx) => (
+                    <div key={String(bi.id)} className="builder-row">
+                      <span className="builder-name">{bi.name}</span>
+                      <input
+                        type="number"
+                        className="form-control builder-input"
+                        min={1}
+                        value={bi.amount_g}
+                        onChange={(e) => {
+                          const val = parseFloat(e.target.value) || 0;
+                          setBuilderIngredients((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, amount_g: val } : item))
+                          );
+                        }}
+                      />
+                      <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>g</span>
+                      <button
+                        type="button"
+                        className="builder-remove"
+                        onClick={() =>
+                          setBuilderIngredients((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+              <button
+                type="button"
+                className="btn"
+                style={{ marginTop: 10, width: '100%' }}
+                onClick={() => setSelectorOpen(true)}
+              >
+                + THÊM NGUYÊN LIỆU
+              </button>
 
-          <div className="nutrition-preview" style={{ marginTop: 20 }}>
-            <strong>Dự kiến giá trị dinh dưỡng của món ăn:</strong>
-            <div className="preview-grid">
-              <div className="preview-item">
-                Kcal: <strong>{totals.energy.toFixed(1)}</strong>
+              <div className="nutrition-preview" style={{ marginTop: 20 }}>
+                <strong>Dự kiến giá trị dinh dưỡng của món ăn:</strong>
+                <div className="preview-grid">
+                  <div className="preview-item">
+                    Kcal: <strong>{totals.energy.toFixed(1)}</strong>
+                  </div>
+                  <div className="preview-item">
+                    Đạm: <strong>{totals.protein.toFixed(1)}g</strong>
+                  </div>
+                  <div className="preview-item">
+                    Béo: <strong>{totals.fat.toFixed(1)}g</strong>
+                  </div>
+                  <div className="preview-item">
+                    Carb: <strong>{totals.carb.toFixed(1)}g</strong>
+                  </div>
+                </div>
               </div>
-              <div className="preview-item">
-                Đạm: <strong>{totals.protein.toFixed(1)}g</strong>
-              </div>
-              <div className="preview-item">
-                Béo: <strong>{totals.fat.toFixed(1)}g</strong>
-              </div>
-              <div className="preview-item">
-                Carb: <strong>{totals.carb.toFixed(1)}g</strong>
-              </div>
-            </div>
-          </div>
+            </>
+          )}
 
           <div style={{ marginTop: 25, display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
             <button type="button" className="btn" onClick={onClose}>

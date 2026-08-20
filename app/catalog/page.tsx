@@ -1,6 +1,11 @@
 import CatalogClient from '@/components/catalog/CatalogClient';
-import { getCategories, readBaseData, readUserData } from '@/lib/storage';
-import type { DishItem, IngredientItem, MealItem, NutritionNeedsItem, Profile } from '@/lib/types';
+import {
+  getCategories,
+  getCategoryImages,
+  isDevDatabaseWritable,
+  readBaseData,
+} from '@/lib/storage';
+import type { DishItem, IngredientItem, NutritionNeedsItem } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,33 +14,23 @@ export const metadata = {
 };
 
 export default async function CatalogPage() {
-  const [baseIngs, customIngs, baseDishes, customDishes, meals, categories, needs, profiles] =
-    await Promise.all([
-      readBaseData<IngredientItem[]>('ingredient.json', []),
-      readUserData<IngredientItem[]>('custom_ingredient.json', []),
-      readBaseData<DishItem[]>('dish.json', []),
-      readUserData<DishItem[]>('custom_dish.json', []),
-      readUserData<MealItem[]>('meals.json', []),
-      getCategories(),
-      readBaseData<NutritionNeedsItem[]>('needs.json', []),
-      readUserData<Profile[]>('profiles.json', []),
-    ]);
+  const [baseIngs, baseDishes, categories, categoryImages, needs] = await Promise.all([
+    readBaseData<IngredientItem[]>('ingredient.json', []),
+    readBaseData<DishItem[]>('dish.json', []),
+    getCategories(),
+    getCategoryImages(),
+    readBaseData<NutritionNeedsItem[]>('needs.json', []),
+  ]);
 
   return (
     <CatalogClient
       initialData={{
-        ingredients: [
-          ...customIngs.map((i) => ({ ...i, is_custom: true })),
-          ...baseIngs.map((i) => ({ ...i, is_custom: false })),
-        ],
-        dishes: [
-          ...customDishes.map((d) => ({ ...d, is_custom: true })),
-          ...baseDishes.map((d) => ({ ...d, is_custom: false })),
-        ],
-        meals,
+        baseIngredients: baseIngs.map((i) => ({ ...i, is_custom: false })),
+        baseDishes: baseDishes.map((d) => ({ ...d, is_custom: false })),
         categories,
+        categoryImages,
         needs,
-        activeProfile: profiles.length > 0 ? profiles[0] : null,
+        isDevMode: isDevDatabaseWritable(),
       }}
     />
   );

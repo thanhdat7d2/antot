@@ -5,6 +5,10 @@ import type { CategoriesData, DishItem, IngredientItem } from './types';
 const DATA_DIR = path.join(process.cwd(), 'data');
 const USER_DATA_DIR = path.join(DATA_DIR, 'user_data');
 
+export function isDevDatabaseWritable(): boolean {
+  return process.env.NODE_ENV === 'development' || process.env.ENABLE_DEV_DB === 'true';
+}
+
 export async function readBaseData<T>(filename: string, fallback: T): Promise<T> {
   const filepath = path.join(DATA_DIR, filename);
   try {
@@ -66,5 +70,22 @@ export async function getCategories(): Promise<CategoriesData> {
     };
     await writeUserData('categories.json', cats);
     return cats;
+  }
+}
+
+export async function getCategoryImages(): Promise<Record<string, string>> {
+  const dir = path.join(process.cwd(), 'public', 'category_img');
+  try {
+    const files = await fs.readdir(dir);
+    const map: Record<string, string> = {};
+    for (const file of files) {
+      const ext = path.extname(file);
+      if (!ext) continue;
+      const base = path.basename(file, ext).normalize('NFC');
+      map[base] = `/category_img/${encodeURIComponent(file)}`;
+    }
+    return map;
+  } catch {
+    return {};
   }
 }

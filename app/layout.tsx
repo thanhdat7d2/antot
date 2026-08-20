@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import Navbar from '@/components/layout/Navbar';
 import { TopBarProvider } from '@/components/layout/TopBarContext';
+import { UserDataProvider } from '@/components/providers/UserDataProvider';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import './globals.css';
 
@@ -26,10 +27,12 @@ export default function RootLayout({
     <html lang="vi" className={inter.variable}>
       <body>
         <ToastProvider>
-          <TopBarProvider>
-            <Navbar />
-            {children}
-          </TopBarProvider>
+          <UserDataProvider>
+            <TopBarProvider>
+              <Navbar />
+              {children}
+            </TopBarProvider>
+          </UserDataProvider>
         </ToastProvider>
       </body>
     </html>

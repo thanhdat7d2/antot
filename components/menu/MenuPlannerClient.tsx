@@ -1,18 +1,17 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/api';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getProfileTargetMacros, parseNutrient } from '@/lib/nutrition';
 import type {
   DayMenu,
   DishItem,
   MealItem,
   NutritionNeedsItem,
-  Profile,
   WeekMenu,
   WeekMenuDays,
 } from '@/lib/types';
 import { useTopBar } from '@/components/layout/TopBarContext';
+import { useUserData } from '@/components/providers/UserDataProvider';
 import { useToast } from '@/components/ui/ToastProvider';
 import Modal from '@/components/ui/Modal';
 
@@ -59,17 +58,14 @@ function getBarVariant(pct: number): string {
 }
 
 export interface MenuInitialData {
-  meals: MealItem[];
-  dayMenus: DayMenu[];
-  weekMenus: WeekMenu[];
   needs: NutritionNeedsItem[];
-  dishes: DishItem[];
-  activeProfile: Profile | null;
+  baseDishes: DishItem[];
 }
 
 export default function MenuPlannerClient({ initialData }: { initialData: MenuInitialData }) {
   const { showToast } = useToast();
   const { setConfig } = useTopBar();
+  const { workspace, setDayMenus, setWeekMenus } = useUserData();
 
   const [activeTab, setActiveTab] = useState<'day' | 'week'>('day');
 
@@ -81,12 +77,20 @@ export default function MenuPlannerClient({ initialData }: { initialData: MenuIn
     });
     return () => setConfig(null);
   }, [activeTab, setConfig]);
-  const [meals, setMeals] = useState<MealItem[]>(initialData.meals);
-  const [dayMenus, setDayMenus] = useState<DayMenu[]>(initialData.dayMenus);
-  const [weekMenus, setWeekMenus] = useState<WeekMenu[]>(initialData.weekMenus);
-  const [needsDatabase, setNeedsDatabase] = useState<NutritionNeedsItem[]>(initialData.needs);
-  const [dishes, setDishes] = useState<DishItem[]>(initialData.dishes);
-  const [activeProfile, setActiveProfile] = useState<Profile | null>(initialData.activeProfile);
+
+  const meals = workspace.meals;
+  const dayMenus = workspace.dayMenus;
+  const weekMenus = workspace.weekMenus;
+  const activeProfile = workspace.profile;
+  const needsDatabase = initialData.needs;
+
+  const dishes = useMemo(() => {
+    const mergedBase = initialData.baseDishes.map((d) => {
+      const ov = workspace.dishOverrides[String(d.id)];
+      return ov ? { ...d, ...ov } : d;
+    });
+    return [...workspace.customDishes, ...mergedBase];
+  }, [initialData.baseDishes, workspace.dishOverrides, workspace.customDishes]);
 
   // Day form state
   const [selectedDayMenuId, setSelectedDayMenuId] = useState('');
@@ -98,31 +102,6 @@ export default function MenuPlannerClient({ initialData }: { initialData: MenuIn
   const [selectedWeekMenuId, setSelectedWeekMenuId] = useState('');
   const [weekMenuName, setWeekMenuName] = useState('');
   const [weekDays, setWeekDays] = useState<WeekMenuDays>(EMPTY_WEEK_DAYS);
-
-  const loadAllData = useCallback(async () => {
-    try {
-      const [mealsData, dayData, weekData, needsData, baseDishes, customDishes, profiles] =
-        await Promise.all([
-          api.get<MealItem[]>('/meals'),
-          api.get<DayMenu[]>('/day_menus'),
-          api.get<WeekMenu[]>('/week_menus'),
-          api.get<NutritionNeedsItem[]>('/needs'),
-          api.get<DishItem[]>('/dishes'),
-          api.get<DishItem[]>('/custom_dishes'),
-          api.get<Profile[]>('/profile'),
-        ]);
-
-      setMeals(mealsData);
-      setDayMenus(dayData);
-      setWeekMenus(weekData);
-      setNeedsDatabase(needsData);
-      setDishes([...customDishes, ...baseDishes]);
-      setActiveProfile(profiles && profiles.length > 0 ? profiles[0] : null);
-    } catch (error) {
-      console.error('Failed to load planner data:', error);
-      showToast('Không thể tải thông tin thực đơn', 'danger');
-    }
-  }, [showToast]);
 
   const targetNeeds = useMemo(() => {
     if (!activeProfile || !needsDatabase.length) return null;
@@ -175,7 +154,7 @@ export default function MenuPlannerClient({ initialData }: { initialData: MenuIn
     setMealSelectorOpen(false);
   };
 
-  const handleSaveDayMenu = async (e: React.FormEvent) => {
+  const handleSaveDayMenu = (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedDayMeals.length === 0) {
       showToast('Vui lòng thêm ít nhất 1 bữa ăn vào thực đơn ngày!', 'danger');
@@ -192,32 +171,21 @@ export default function MenuPlannerClient({ initialData }: { initialData: MenuIn
       ? dayMenus.map((dm) => (dm.id === selectedDayMenuId ? dayMenuData : dm))
       : [...dayMenus, dayMenuData];
 
-    try {
-      await api.post('/day_menus', updatedList);
-      showToast('Lưu thực đơn ngày thành công!');
-      await loadAllData();
-    } catch (err) {
-      console.error(err);
-      showToast('Không thể lưu thực đơn ngày', 'danger');
-    }
+    setDayMenus(updatedList);
+    setSelectedDayMenuId(dayMenuData.id);
+    showToast('Đã lưu thực đơn ngày vào dữ liệu cá nhân!');
   };
 
-  const handleDeleteDayMenu = async () => {
+  const handleDeleteDayMenu = () => {
     if (!selectedDayMenuId || !confirm('Bạn có chắc chắn muốn xóa thực đơn ngày này không?')) {
       return;
     }
     const updated = dayMenus.filter((dm) => dm.id !== selectedDayMenuId);
-    try {
-      await api.post('/day_menus', updated);
-      showToast('Đã xóa thực đơn ngày!');
-      setSelectedDayMenuId('');
-      setDayMenuName('');
-      setSelectedDayMeals([]);
-      await loadAllData();
-    } catch (err) {
-      console.error(err);
-      showToast('Không thể xóa thực đơn ngày', 'danger');
-    }
+    setDayMenus(updated);
+    setSelectedDayMenuId('');
+    setDayMenuName('');
+    setSelectedDayMeals([]);
+    showToast('Đã xóa thực đơn ngày!');
   };
 
   const handleSelectWeekMenu = (id: string) => {
@@ -233,7 +201,7 @@ export default function MenuPlannerClient({ initialData }: { initialData: MenuIn
     setWeekDays({ ...EMPTY_WEEK_DAYS, ...found.days });
   };
 
-  const handleSaveWeekMenu = async (e: React.FormEvent) => {
+  const handleSaveWeekMenu = (e: React.FormEvent) => {
     e.preventDefault();
     const weekMenuData: WeekMenu = {
       id: selectedWeekMenuId || `WEEK-MENU-${Date.now()}`,
@@ -245,32 +213,21 @@ export default function MenuPlannerClient({ initialData }: { initialData: MenuIn
       ? weekMenus.map((wm) => (wm.id === selectedWeekMenuId ? weekMenuData : wm))
       : [...weekMenus, weekMenuData];
 
-    try {
-      await api.post('/week_menus', updatedList);
-      showToast('Lưu thực đơn tuần thành công!');
-      await loadAllData();
-    } catch (err) {
-      console.error(err);
-      showToast('Không thể lưu thực đơn tuần', 'danger');
-    }
+    setWeekMenus(updatedList);
+    setSelectedWeekMenuId(weekMenuData.id);
+    showToast('Đã lưu thực đơn tuần vào dữ liệu cá nhân!');
   };
 
-  const handleDeleteWeekMenu = async () => {
+  const handleDeleteWeekMenu = () => {
     if (!selectedWeekMenuId || !confirm('Bạn có chắc chắn muốn xóa thực đơn tuần này không?')) {
       return;
     }
     const updated = weekMenus.filter((wm) => wm.id !== selectedWeekMenuId);
-    try {
-      await api.post('/week_menus', updated);
-      showToast('Đã xóa thực đơn tuần!');
-      setSelectedWeekMenuId('');
-      setWeekMenuName('');
-      setWeekDays(EMPTY_WEEK_DAYS);
-      await loadAllData();
-    } catch (err) {
-      console.error(err);
-      showToast('Không thể xóa thực đơn tuần', 'danger');
-    }
+    setWeekMenus(updated);
+    setSelectedWeekMenuId('');
+    setWeekMenuName('');
+    setWeekDays(EMPTY_WEEK_DAYS);
+    showToast('Đã xóa thực đơn tuần!');
   };
 
   // Compute analysis totals & breakdown

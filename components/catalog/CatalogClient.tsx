@@ -6,28 +6,32 @@ import {
   formatNutrientValue,
   getDailyNeedsSummary,
   getNutrientDailyProgress,
+  hasMissingNutrition,
   normalizeImagePath,
   parseNutrient,
 } from '@/lib/nutrition';
+import { compressImageToDataUrl } from '@/lib/userStore';
 import type {
   CategoriesData,
   DishItem,
   IngredientItem,
   MealItem,
   NutritionNeedsItem,
-  Profile,
 } from '@/lib/types';
 import { useTopBar } from '@/components/layout/TopBarContext';
+import { useUserData } from '@/components/providers/UserDataProvider';
 import { useToast } from '@/components/ui/ToastProvider';
 import IngredientModal from '@/components/catalog/IngredientModal';
 import DishModal from '@/components/catalog/DishModal';
 import MealModal from '@/components/catalog/MealModal';
 import CategoryModal from '@/components/catalog/CategoryModal';
+import CategoryPickerDropdown from '@/components/catalog/CategoryPickerDropdown';
 
 type CatalogTab = 'ingredient' | 'dish' | 'meal';
 
 type DetailItem = (IngredientItem | DishItem | MealItem) & {
   is_custom?: boolean;
+  is_user_edited?: boolean;
   name_vn?: string;
   name_en?: string;
   category?: string;
@@ -36,12 +40,12 @@ type DetailItem = (IngredientItem | DishItem | MealItem) & {
 };
 
 export interface CatalogInitialData {
-  ingredients: IngredientItem[];
-  dishes: DishItem[];
-  meals: MealItem[];
+  baseIngredients: IngredientItem[];
+  baseDishes: DishItem[];
   categories: CategoriesData;
+  categoryImages: Record<string, string>;
   needs: NutritionNeedsItem[];
-  activeProfile: Profile | null;
+  isDevMode: boolean;
 }
 
 const CATALOG_TABS = [
@@ -58,6 +62,7 @@ const EXCLUDED_DETAIL_KEYS = new Set([
   'category',
   'img_path',
   'is_custom',
+  'is_user_edited',
   'ingredients',
   'dishes',
   'time_of_day',
@@ -73,23 +78,35 @@ function formatTargetNumber(val: number): string {
 export default function CatalogClient({ initialData }: { initialData: CatalogInitialData }) {
   const { showToast } = useToast();
   const { setConfig } = useTopBar();
+  const {
+    workspace,
+    setCustomIngredients,
+    setCustomDishes,
+    upsertIngredientOverride,
+    upsertDishOverride,
+    setMeals,
+  } = useUserData();
+
+  const isDevMode = initialData.isDevMode;
 
   const [activeTab, setActiveTab] = useState<CatalogTab>('dish');
-  const [ingredients, setIngredients] = useState<IngredientItem[]>(initialData.ingredients);
-  const [dishes, setDishes] = useState<DishItem[]>(initialData.dishes);
-  const [meals, setMeals] = useState<MealItem[]>(initialData.meals);
+  const [baseIngredients, setBaseIngredients] = useState<IngredientItem[]>(
+    initialData.baseIngredients
+  );
+  const [baseDishes, setBaseDishes] = useState<DishItem[]>(initialData.baseDishes);
   const [categories, setCategories] = useState<CategoriesData>(initialData.categories);
   const [needsDatabase] = useState<NutritionNeedsItem[]>(initialData.needs);
-  const [activeProfile] = useState<Profile | null>(initialData.activeProfile);
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [selectedItem, setSelectedItem] = useState<DetailItem | null>(
-    initialData.dishes[0] ?? initialData.ingredients[0] ?? null
+  const [onlyMissingNutrition, setOnlyMissingNutrition] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | number | null>(
+    initialData.baseDishes[0]?.id ?? initialData.baseIngredients[0]?.id ?? null
   );
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const [imgVersions, setImgVersions] = useState<Record<string, number>>({});
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [editMode, setEditMode] = useState(false);
 
   // Image focus & paste state
   const [imgFocused, setImgFocused] = useState(false);
@@ -106,31 +123,75 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<DetailItem | null>(null);
 
+  // Merged ingredients & dishes (official DB + user local overrides + user custom items)
+  const ingredients = useMemo<DetailItem[]>(() => {
+    const mergedOfficial = baseIngredients.map((item) => {
+      const override = workspace.ingredientOverrides[String(item.id)];
+      return override
+        ? { ...item, ...override, is_custom: false, is_user_edited: true }
+        : { ...item, is_custom: false, is_user_edited: false };
+    });
+    const customList = workspace.customIngredients.map((item) => ({
+      ...item,
+      is_custom: true,
+      is_user_edited: false,
+    }));
+    return [...customList, ...mergedOfficial];
+  }, [baseIngredients, workspace.ingredientOverrides, workspace.customIngredients]);
+
+  const dishes = useMemo<DetailItem[]>(() => {
+    const mergedOfficial = baseDishes.map((item) => {
+      const override = workspace.dishOverrides[String(item.id)];
+      return override
+        ? { ...item, ...override, is_custom: false, is_user_edited: true }
+        : { ...item, is_custom: false, is_user_edited: false };
+    });
+    const customList = workspace.customDishes.map((item) => ({
+      ...item,
+      is_custom: true,
+      is_user_edited: false,
+    }));
+    return [...customList, ...mergedOfficial];
+  }, [baseDishes, workspace.dishOverrides, workspace.customDishes]);
+
+  const meals = workspace.meals;
+  const activeProfile = workspace.profile;
+
+  const selectedItem = useMemo<DetailItem | null>(() => {
+    if (selectedId === null) return null;
+    if (activeTab === 'ingredient') {
+      return ingredients.find((i) => String(i.id) === String(selectedId)) ?? null;
+    }
+    if (activeTab === 'dish') {
+      return dishes.find((d) => String(d.id) === String(selectedId)) ?? null;
+    }
+    const foundMeal = meals.find((m) => String(m.id) === String(selectedId));
+    if (!foundMeal) return null;
+    return {
+      ...foundMeal,
+      is_custom: true,
+      category: 'Bữa ăn',
+      name_vn: foundMeal.name,
+      name_en: `Thời điểm: ${foundMeal.time_of_day}`,
+    };
+  }, [activeTab, selectedId, ingredients, dishes, meals]);
+
   const switchTab = useCallback(
     (tabId: string) => {
       const next = tabId as CatalogTab;
       setActiveTab(next);
       setSearch('');
       setCategoryFilter('');
+      setOnlyMissingNutrition(false);
       setVisibleCount(PAGE_SIZE);
       setImgFocused(false);
       setOptimisticPreview(null);
       if (next === 'ingredient') {
-        setSelectedItem(ingredients[0] ?? null);
+        setSelectedId(ingredients[0]?.id ?? null);
       } else if (next === 'dish') {
-        setSelectedItem(dishes[0] ?? null);
+        setSelectedId(dishes[0]?.id ?? null);
       } else {
-        setSelectedItem(
-          meals[0]
-            ? {
-                ...meals[0],
-                is_custom: true,
-                category: 'Bữa ăn',
-                name_vn: meals[0].name,
-                name_en: `Thời điểm: ${meals[0].time_of_day}`,
-              }
-            : null
-        );
+        setSelectedId(meals[0]?.id ?? null);
       }
     },
     [ingredients, dishes, meals]
@@ -145,31 +206,19 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
     return () => setConfig(null);
   }, [activeTab, setConfig, switchTab]);
 
-  const reloadData = useCallback(async () => {
+  const reloadOfficialData = useCallback(async () => {
     try {
-      const [baseIngs, customIngs, baseDishes, customDishes, mealsData, catsData] =
-        await Promise.all([
-          api.get<IngredientItem[]>('/ingredients'),
-          api.get<IngredientItem[]>('/custom_ingredients'),
-          api.get<DishItem[]>('/dishes'),
-          api.get<DishItem[]>('/custom_dishes'),
-          api.get<MealItem[]>('/meals'),
-          api.get<CategoriesData>('/categories'),
-        ]);
-
-      setIngredients([
-        ...customIngs.map((i) => ({ ...i, is_custom: true })),
-        ...baseIngs.map((i) => ({ ...i, is_custom: false })),
+      const [ingsData, dishesData, catsData] = await Promise.all([
+        api.get<IngredientItem[]>('/ingredients'),
+        api.get<DishItem[]>('/dishes'),
+        api.get<CategoriesData>('/categories'),
       ]);
-      setDishes([
-        ...customDishes.map((d) => ({ ...d, is_custom: true })),
-        ...baseDishes.map((d) => ({ ...d, is_custom: false })),
-      ]);
-      setMeals(mealsData);
+      setBaseIngredients(ingsData.map((i) => ({ ...i, is_custom: false })));
+      setBaseDishes(dishesData.map((d) => ({ ...d, is_custom: false })));
       setCategories(catsData);
     } catch (error) {
-      console.error('Error reloading catalog data:', error);
-      showToast('Không thể tải lại danh mục dữ liệu', 'danger');
+      console.error('Error reloading official data:', error);
+      showToast('Không thể tải lại dữ liệu gốc', 'danger');
     }
   }, [showToast]);
 
@@ -178,10 +227,16 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
     [activeProfile, needsDatabase]
   );
 
+  const missingNutritionCount = useMemo(() => {
+    const list = activeTab === 'ingredient' ? ingredients : activeTab === 'dish' ? dishes : [];
+    return list.filter((item) => hasMissingNutrition(item)).length;
+  }, [activeTab, ingredients, dishes]);
+
   const filteredItems = useMemo(() => {
     const q = search.toLowerCase().trim();
     const list = activeTab === 'ingredient' ? ingredients : activeTab === 'dish' ? dishes : [];
     return list.filter((item) => {
+      if (onlyMissingNutrition && !hasMissingNutrition(item)) return false;
       const matchesSearch =
         !q ||
         (item.name_vn && item.name_vn.toLowerCase().includes(q)) ||
@@ -190,14 +245,12 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
       const matchesCat = !categoryFilter || item.category === categoryFilter;
       return matchesSearch && matchesCat;
     });
-  }, [activeTab, ingredients, dishes, search, categoryFilter]);
+  }, [activeTab, ingredients, dishes, search, categoryFilter, onlyMissingNutrition]);
 
-  // Reset pagination when filter/search changes
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [search, categoryFilter, activeTab]);
+  }, [search, categoryFilter, activeTab, onlyMissingNutrition]);
 
-  // Progressive infinite scroll for 60fps smoothness
   useEffect(() => {
     const sentinel = loadMoreRef.current;
     if (!sentinel || visibleCount >= filteredItems.length) return;
@@ -219,12 +272,13 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
     [filteredItems, visibleCount]
   );
 
-  // Shared image save handler (used by both file picker and clipboard paste)
+  // Shared image save handler: Dev mode writes to official public/ + data/; User mode saves compressed dataURL to local profile
   const saveImageFile = useCallback(
     async (file: File, source: 'paste' | 'upload') => {
-      if (!selectedItem || activeTab === 'meal') return;
+      if (!selectedItem || !editMode) return;
 
-      const uploadType: 'dish' | 'ingredient' = activeTab === 'dish' ? 'dish' : 'ingredient';
+      const uploadType: 'dish' | 'ingredient' | 'meal' =
+        activeTab === 'dish' ? 'dish' : activeTab === 'meal' ? 'meal' : 'ingredient';
       const targetId = selectedItem.id;
       const isCustom = Boolean(selectedItem.is_custom);
 
@@ -233,49 +287,92 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
       setUploadingImage(true);
 
       try {
-        const res = await api.uploadImage(file, uploadType, targetId);
-        if (res.status !== 'success' || !res.img_path) {
-          throw new Error(res.message || 'Upload failed');
+        // Developer mode updating official ingredient or dish
+        if (isDevMode && uploadType !== 'meal' && !isCustom) {
+          const res = await api.uploadImage(file, uploadType, targetId);
+          if (res.status !== 'success' || !res.img_path) {
+            throw new Error(res.message || 'Upload failed');
+          }
+
+          await api.post('/update_item', {
+            id: targetId,
+            type: uploadType,
+            is_custom: false,
+            fields: { img_path: res.img_path },
+          });
+
+          const newPath = res.img_path;
+          const version = Date.now();
+          const key = `${uploadType}-${targetId}`;
+
+          setImgVersions((prev) => ({ ...prev, [key]: version }));
+          setBrokenImages((prev) => {
+            const next = { ...prev };
+            delete next[key];
+            return next;
+          });
+
+          if (uploadType === 'dish') {
+            setBaseDishes((prev) =>
+              prev.map((d) =>
+                String(d.id) === String(targetId) ? { ...d, img_path: newPath } : d
+              )
+            );
+          } else {
+            setBaseIngredients((prev) =>
+              prev.map((i) =>
+                String(i.id) === String(targetId) ? { ...i, img_path: newPath } : i
+              )
+            );
+          }
+
+          showToast(
+            source === 'paste'
+              ? 'Đã dán và lưu ảnh vào cơ sở dữ liệu gốc!'
+              : 'Đã cập nhật ảnh vào cơ sở dữ liệu gốc!'
+          );
+          return;
         }
 
-        await api.post('/update_item', {
-          id: targetId,
-          type: uploadType,
-          is_custom: isCustom,
-          fields: { img_path: res.img_path },
-        });
-
-        const newPath = res.img_path;
-        const version = Date.now();
+        // User mode (or Meal / custom user item): compress and store locally inside user profile workspace
+        const dataUrl = await compressImageToDataUrl(file, 480);
         const key = `${uploadType}-${targetId}`;
-
-        // Update local state immediately for instant feedback
-        setImgVersions((prev) => ({ ...prev, [key]: version }));
         setBrokenImages((prev) => {
           const next = { ...prev };
           delete next[key];
-          delete next[`detail-${targetId}-${normalizeImagePath(newPath)}`];
           return next;
         });
 
-        if (uploadType === 'dish') {
-          setDishes((prev) =>
-            prev.map((d) => (String(d.id) === String(targetId) ? { ...d, img_path: newPath } : d))
+        if (uploadType === 'meal') {
+          setMeals(
+            meals.map((m) => (String(m.id) === String(targetId) ? { ...m, img_path: dataUrl } : m))
           );
+        } else if (uploadType === 'ingredient') {
+          if (isCustom) {
+            setCustomIngredients(
+              workspace.customIngredients.map((i) =>
+                String(i.id) === String(targetId) ? { ...i, img_path: dataUrl } : i
+              )
+            );
+          } else {
+            upsertIngredientOverride(targetId, { img_path: dataUrl });
+          }
         } else {
-          setIngredients((prev) =>
-            prev.map((i) => (String(i.id) === String(targetId) ? { ...i, img_path: newPath } : i))
-          );
+          if (isCustom) {
+            setCustomDishes(
+              workspace.customDishes.map((d) =>
+                String(d.id) === String(targetId) ? { ...d, img_path: dataUrl } : d
+              )
+            );
+          } else {
+            upsertDishOverride(targetId, { img_path: dataUrl });
+          }
         }
-
-        setSelectedItem((prev) =>
-          prev && String(prev.id) === String(targetId) ? { ...prev, img_path: newPath } : prev
-        );
 
         showToast(
           source === 'paste'
-            ? 'Đã dán và lưu ảnh vào cơ sở dữ liệu!'
-            : 'Cập nhật ảnh thành công!'
+            ? 'Đã dán ảnh vào hồ sơ cá nhân của bạn!'
+            : 'Đã lưu ảnh vào hồ sơ cá nhân của bạn!'
         );
       } catch (err) {
         console.error(err);
@@ -286,12 +383,26 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
         URL.revokeObjectURL(previewUrl);
       }
     },
-    [activeTab, selectedItem, showToast]
+    [
+      activeTab,
+      editMode,
+      isDevMode,
+      meals,
+      selectedItem,
+      setCustomDishes,
+      setCustomIngredients,
+      setMeals,
+      showToast,
+      upsertDishOverride,
+      upsertIngredientOverride,
+      workspace.customDishes,
+      workspace.customIngredients,
+    ]
   );
 
-  // Listen for clipboard paste when the detail image is focused
+  // Listen for clipboard paste when Edit Mode is ON and the detail image is focused
   useEffect(() => {
-    if (!imgFocused || activeTab === 'meal' || !selectedItem) return;
+    if (!editMode || !imgFocused || !selectedItem) return;
 
     const handleWindowPaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
@@ -315,7 +426,7 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
 
     window.addEventListener('paste', handleWindowPaste);
     return () => window.removeEventListener('paste', handleWindowPaste);
-  }, [imgFocused, activeTab, selectedItem, saveImageFile, showToast]);
+  }, [editMode, imgFocused, selectedItem, saveImageFile, showToast]);
 
   const handleImageFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -333,7 +444,7 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
   };
 
   const handleOpenEdit = () => {
-    if (!selectedItem || !selectedItem.is_custom) return;
+    if (!editMode || !selectedItem) return;
     setEditingItem(selectedItem);
     if (activeTab === 'ingredient') setIngModalOpen(true);
     else if (activeTab === 'dish') setDishModalOpen(true);
@@ -341,26 +452,51 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
   };
 
   const handleDeleteSelected = async () => {
-    if (!selectedItem || !selectedItem.is_custom) return;
+    if (!editMode || !selectedItem) return;
     const label = selectedItem.name_vn || (selectedItem as MealItem).name || 'mục này';
     if (!confirm(`Bạn có chắc chắn muốn xóa "${label}" không?`)) return;
 
     try {
-      if (activeTab === 'ingredient') {
-        const updated = ingredients.filter((i) => i.is_custom && i.id !== selectedItem.id);
-        await api.post('/custom_ingredients', updated);
-        showToast('Đã xóa nguyên liệu');
-      } else if (activeTab === 'dish') {
-        const updated = dishes.filter((d) => d.is_custom && d.id !== selectedItem.id);
-        await api.post('/custom_dishes', updated);
-        showToast('Đã xóa món ăn');
-      } else {
-        const updated = meals.filter((m) => m.id !== selectedItem.id);
-        await api.post('/meals', updated);
-        showToast('Đã xóa bữa ăn');
+      if (activeTab === 'meal') {
+        setMeals(meals.filter((m) => String(m.id) !== String(selectedItem.id)));
+        showToast('Đã xóa bữa ăn khỏi hồ sơ cá nhân');
+        setSelectedId(null);
+        return;
       }
-      setSelectedItem(null);
-      await reloadData();
+
+      if (selectedItem.is_custom) {
+        if (activeTab === 'ingredient') {
+          setCustomIngredients(
+            workspace.customIngredients.filter((i) => String(i.id) !== String(selectedItem.id))
+          );
+          showToast('Đã xóa nguyên liệu tự tạo');
+        } else {
+          setCustomDishes(
+            workspace.customDishes.filter((d) => String(d.id) !== String(selectedItem.id))
+          );
+          showToast('Đã xóa món ăn tự tạo');
+        }
+        setSelectedId(null);
+        return;
+      }
+
+      // Official item deletion only allowed in Dev mode
+      if (isDevMode) {
+        await api.post('/dev_db', {
+          action: 'delete',
+          type: activeTab,
+          id: selectedItem.id,
+        });
+        if (activeTab === 'ingredient') {
+          setBaseIngredients((prev) =>
+            prev.filter((i) => String(i.id) !== String(selectedItem.id))
+          );
+        } else {
+          setBaseDishes((prev) => prev.filter((d) => String(d.id) !== String(selectedItem.id)));
+        }
+        showToast('Đã xóa khỏi cơ sở dữ liệu gốc');
+        setSelectedId(null);
+      }
     } catch (err) {
       console.error(err);
       showToast('Không thể xóa mục này', 'danger');
@@ -368,17 +504,56 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
   };
 
   const handleSaveIngredient = async (ingData: IngredientItem) => {
-    const existingCustoms = ingredients.filter((i) => i.is_custom);
     const isEdit = Boolean(editingItem);
-    const updatedList = isEdit
-      ? existingCustoms.map((i) => (String(i.id) === String(ingData.id) ? ingData : i))
-      : [...existingCustoms, ingData];
 
     try {
-      await api.post('/custom_ingredients', updatedList);
-      showToast('Đã lưu nguyên liệu tùy chỉnh thành công!');
+      // Developer mode: create or edit directly in official ingredient.json (not marked Tự tạo)
+      if (isDevMode && (!isEdit || !editingItem?.is_custom)) {
+        if (isEdit) {
+          const { id, is_custom: _u1, ...fields } = ingData;
+          void _u1;
+          await api.post('/dev_db', {
+            action: 'update',
+            type: 'ingredient',
+            id,
+            fields,
+          });
+          setBaseIngredients((prev) =>
+            prev.map((i) => (String(i.id) === String(id) ? { ...i, ...fields } : i))
+          );
+          showToast('Đã cập nhật nguyên liệu trong cơ sở dữ liệu gốc!');
+        } else {
+          const res = await api.post<{ status: string; item: IngredientItem }>('/dev_db', {
+            action: 'create',
+            type: 'ingredient',
+            item: ingData,
+          });
+          const created = { ...res.item, is_custom: false };
+          setBaseIngredients((prev) => [...prev, created]);
+          setSelectedId(created.id);
+          showToast('Đã thêm nguyên liệu mới vào cơ sở dữ liệu gốc!');
+        }
+        setIngModalOpen(false);
+        return;
+      }
+
+      // User mode: save new item as custom OR save edits to official item as personal override
+      if (isEdit && !editingItem?.is_custom) {
+        const { id, is_custom: _u2, ...fields } = ingData;
+        void _u2;
+        upsertIngredientOverride(id, fields);
+        showToast('Đã lưu chỉnh sửa nguyên liệu vào hồ sơ cá nhân!');
+      } else {
+        const updatedList = isEdit
+          ? workspace.customIngredients.map((i) =>
+              String(i.id) === String(ingData.id) ? { ...ingData, is_custom: true } : i
+            )
+          : [...workspace.customIngredients, { ...ingData, is_custom: true }];
+        setCustomIngredients(updatedList);
+        setSelectedId(ingData.id);
+        showToast('Đã lưu nguyên liệu vào hồ sơ cá nhân!');
+      }
       setIngModalOpen(false);
-      await reloadData();
     } catch (err) {
       console.error(err);
       showToast('Không thể lưu nguyên liệu', 'danger');
@@ -386,17 +561,56 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
   };
 
   const handleSaveDish = async (dishData: DishItem) => {
-    const existingCustoms = dishes.filter((d) => d.is_custom);
     const isEdit = Boolean(editingItem);
-    const updatedList = isEdit
-      ? existingCustoms.map((d) => (String(d.id) === String(dishData.id) ? dishData : d))
-      : [...existingCustoms, dishData];
 
     try {
-      await api.post('/custom_dishes', updatedList);
-      showToast('Đã lưu món ăn tùy chỉnh thành công!');
+      // Developer mode: create or edit directly in official dish.json
+      if (isDevMode && (!isEdit || !editingItem?.is_custom)) {
+        if (isEdit) {
+          const { id, is_custom: _u1, ...fields } = dishData;
+          void _u1;
+          await api.post('/dev_db', {
+            action: 'update',
+            type: 'dish',
+            id,
+            fields,
+          });
+          setBaseDishes((prev) =>
+            prev.map((d) => (String(d.id) === String(id) ? { ...d, ...fields } : d))
+          );
+          showToast('Đã cập nhật món ăn trong cơ sở dữ liệu gốc!');
+        } else {
+          const res = await api.post<{ status: string; item: DishItem }>('/dev_db', {
+            action: 'create',
+            type: 'dish',
+            item: dishData,
+          });
+          const created = { ...res.item, is_custom: false };
+          setBaseDishes((prev) => [...prev, created]);
+          setSelectedId(created.id);
+          showToast('Đã thêm món ăn mới vào cơ sở dữ liệu gốc!');
+        }
+        setDishModalOpen(false);
+        return;
+      }
+
+      // User mode: save to personal workspace
+      if (isEdit && !editingItem?.is_custom) {
+        const { id, is_custom: _u2, ...fields } = dishData;
+        void _u2;
+        upsertDishOverride(id, fields);
+        showToast('Đã lưu chỉnh sửa món ăn vào hồ sơ cá nhân!');
+      } else {
+        const updatedList = isEdit
+          ? workspace.customDishes.map((d) =>
+              String(d.id) === String(dishData.id) ? { ...dishData, is_custom: true } : d
+            )
+          : [...workspace.customDishes, { ...dishData, is_custom: true }];
+        setCustomDishes(updatedList);
+        setSelectedId(dishData.id);
+        showToast('Đã lưu món ăn vào hồ sơ cá nhân!');
+      }
       setDishModalOpen(false);
-      await reloadData();
     } catch (err) {
       console.error(err);
       showToast('Không thể lưu món ăn', 'danger');
@@ -409,15 +623,10 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
       ? meals.map((m) => (m.id === mealData.id ? mealData : m))
       : [...meals, mealData];
 
-    try {
-      await api.post('/meals', updatedList);
-      showToast('Đã lưu bữa ăn thành công!');
-      setMealModalOpen(false);
-      await reloadData();
-    } catch (err) {
-      console.error(err);
-      showToast('Không thể lưu bữa ăn', 'danger');
-    }
+    setMeals(updatedList);
+    setSelectedId(mealData.id);
+    setMealModalOpen(false);
+    showToast('Đã lưu bữa ăn vào hồ sơ cá nhân!');
   };
 
   const handleSaveCategories = async (payload: {
@@ -428,9 +637,9 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
   }) => {
     try {
       await api.post('/categories', payload);
-      showToast('Đã lưu danh mục và cập nhật các mặt hàng!');
+      showToast('Đã lưu danh mục và cập nhật cơ sở dữ liệu gốc!');
       setCatModalOpen(false);
-      await reloadData();
+      await reloadOfficialData();
     } catch (err) {
       console.error(err);
       showToast('Lỗi khi lưu danh mục', 'danger');
@@ -479,14 +688,27 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
     });
   }, [selectedItem, dailyNeedsSummary]);
 
-  const selectedImgKey =
-    selectedItem && activeTab !== 'meal' ? `${activeTab}-${selectedItem.id}` : '';
+  const selectedImgKey = selectedItem ? `${activeTab}-${selectedItem.id}` : '';
   const baseDetailImgUrl = normalizeImagePath(selectedItem?.img_path);
   const detailImgUrl = optimisticPreview
     ? optimisticPreview
     : baseDetailImgUrl
-      ? `${baseDetailImgUrl}${imgVersions[selectedImgKey] ? `?v=${imgVersions[selectedImgKey]}` : ''}`
+      ? `${baseDetailImgUrl}${
+          !baseDetailImgUrl.startsWith('data:') && imgVersions[selectedImgKey]
+            ? `?v=${imgVersions[selectedImgKey]}`
+            : ''
+        }`
       : null;
+
+  const selectedMissingNutrition =
+    selectedItem && activeTab !== 'meal' ? hasMissingNutrition(selectedItem) : false;
+
+  const toggleEditMode = () => {
+    setEditMode((prev) => {
+      if (prev) setImgFocused(false);
+      return !prev;
+    });
+  };
 
   return (
     <div className="catalog-shell">
@@ -520,30 +742,62 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
             )}
           </div>
 
-          <select
-            className="form-control category-select"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-          >
-            <option value="">Tất cả danh mục</option>
-            {(categories[activeTab] || []).map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
+          <CategoryPickerDropdown
+            categories={categories[activeTab] || []}
+            categoryImages={initialData.categoryImages}
+            selectedCategory={categoryFilter}
+            onSelect={(cat) => setCategoryFilter(cat)}
+          />
+
+          {missingNutritionCount > 0 && (
+            <button
+              type="button"
+              className={`missing-filter-btn${onlyMissingNutrition ? ' active' : ''}`}
+              onClick={() => setOnlyMissingNutrition((prev) => !prev)}
+              title="Lọc các mục chưa có dữ liệu dinh dưỡng (tất cả = 0)"
+            >
+              Thiếu dinh dưỡng ({missingNutritionCount})
+            </button>
+          )}
+
+          {editMode && (
+            <>
+              {isDevMode && (
+                <button
+                  type="button"
+                  className="btn btn-icon"
+                  title="Quản lý danh mục (Dev DB)"
+                  onClick={() => setCatModalOpen(true)}
+                >
+                  Danh mục
+                </button>
+              )}
+
+              <button type="button" className="btn btn-primary" onClick={handleOpenCreate}>
+                {activeTab === 'ingredient' ? '+ Nguyên liệu' : '+ Món ăn'}
+              </button>
+            </>
+          )}
 
           <button
             type="button"
-            className="btn btn-icon"
-            title="Quản lý danh mục"
-            onClick={() => setCatModalOpen(true)}
+            className={`edit-toggle-btn${editMode ? ' active' : ''}`}
+            aria-pressed={editMode}
+            onClick={toggleEditMode}
+            title={
+              isDevMode
+                ? 'Chế độ phát triển: chỉnh sửa sẽ cập nhật trực tiếp cơ sở dữ liệu gốc'
+                : 'Chế độ người dùng: chỉnh sửa được lưu vào hồ sơ cá nhân của bạn'
+            }
           >
-            Danh mục
-          </button>
-
-          <button type="button" className="btn btn-primary" onClick={handleOpenCreate}>
-            {activeTab === 'ingredient' ? '+ Nguyên liệu' : '+ Món ăn'}
+            <span className="edit-toggle-dot" />
+            <span>
+              {editMode
+                ? isDevMode
+                  ? 'Đang sửa (Dev DB)'
+                  : 'Đang sửa (Hồ sơ)'
+                : 'Chỉnh sửa'}
+            </span>
           </button>
         </div>
       ) : (
@@ -559,31 +813,38 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
             <div className="meal-list">
               {meals.length === 0 ? (
                 <div style={{ color: 'var(--text-secondary)', fontStyle: 'italic', fontSize: 14 }}>
-                  Chưa có bữa ăn tùy chỉnh nào được tạo. Nhấn nút tạo bữa ăn bên phải!
+                  {editMode
+                    ? 'Chưa có bữa ăn nào. Nhấn "+ Bữa ăn mới" để tạo!'
+                    : 'Chưa có bữa ăn nào. Bật "Chỉnh sửa" để tạo bữa ăn mới.'}
                 </div>
               ) : (
                 meals.map((meal) => (
                   <div
                     key={meal.id}
                     className={`meal-item${selectedItem?.id === meal.id ? ' active' : ''}`}
-                    onClick={() =>
-                      setSelectedItem({
-                        ...meal,
-                        is_custom: true,
-                        category: 'Bữa ăn',
-                        name_vn: meal.name,
-                        name_en: `Thời điểm: ${meal.time_of_day}`,
-                      })
-                    }
+                    onClick={() => setSelectedId(meal.id)}
                   >
                     {meal.name}
                   </div>
                 ))
               )}
             </div>
-            <button type="button" className="btn btn-primary" onClick={handleOpenCreate}>
-              + Bữa ăn mới
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {editMode && (
+                <button type="button" className="btn btn-primary" onClick={handleOpenCreate}>
+                  + Bữa ăn mới
+                </button>
+              )}
+              <button
+                type="button"
+                className={`edit-toggle-btn${editMode ? ' active' : ''}`}
+                aria-pressed={editMode}
+                onClick={toggleEditMode}
+              >
+                <span className="edit-toggle-dot" />
+                <span>{editMode ? 'Đang chỉnh sửa' : 'Chỉnh sửa'}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -594,10 +855,10 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
         <div className="results-zone">
           {activeTab === 'meal' ? (
             <div className="meal-guide-card">
-              <h4 className="section-title">Danh sách bữa ăn tùy chỉnh</h4>
+              <h4 className="section-title">Danh sách bữa ăn của bạn</h4>
               <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
                 Chọn một bữa ăn từ thanh trượt phía trên để xem phân tích dinh dưỡng chi tiết so
-                với nhu cầu hàng ngày của bạn.
+                với nhu cầu hàng ngày của bạn. Bữa ăn được lưu cục bộ trong hồ sơ cá nhân.
               </p>
             </div>
           ) : (
@@ -616,24 +877,33 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
                     const imgKey = `${activeTab}-${item.id}`;
                     const version = imgVersions[imgKey];
                     const imgUrl = rawImgUrl
-                      ? `${rawImgUrl}${version ? `?v=${version}` : ''}`
+                      ? `${rawImgUrl}${
+                          !rawImgUrl.startsWith('data:') && version ? `?v=${version}` : ''
+                        }`
                       : null;
                     const isSelected =
                       selectedItem && String(selectedItem.id) === String(item.id);
                     const kcal = Math.round(parseNutrient(item.energy));
                     const protein = Number(parseNutrient(item['Chất đạm']).toFixed(1));
+                    const missingNut = hasMissingNutrition(item);
 
                     return (
                       <div
                         key={String(item.id)}
                         className={`catalog-card${isSelected ? ' active' : ''}`}
                         onClick={() => {
-                          setSelectedItem(item);
+                          setSelectedId(item.id);
                           setImgFocused(false);
                           setOptimisticPreview(null);
                         }}
                       >
+                        {missingNut && (
+                          <span className="card-badge card-badge-missing">Thiếu dinh dưỡng</span>
+                        )}
                         {item.is_custom && <span className="card-badge">Tự tạo</span>}
+                        {!item.is_custom && item.is_user_edited && (
+                          <span className="card-badge card-badge-edited">Đã sửa</span>
+                        )}
                         <div className="card-img-frame">
                           {imgUrl && !brokenImages[imgKey] ? (
                             <img
@@ -653,7 +923,7 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
                         <div className="card-body">
                           <span className="card-name-vn">{item.name_vn || 'Chưa đặt tên'}</span>
                           <span className="card-macro-pill">
-                            {kcal} kcal · {protein}g đạm
+                            {missingNut ? 'Chưa cập nhật dinh dưỡng' : `${kcal} kcal · ${protein}g đạm`}
                           </span>
                         </div>
                       </div>
@@ -681,24 +951,24 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
               <div className="detail-header-info">
                 <div
                   ref={imgBoxRef}
-                  tabIndex={activeTab !== 'meal' ? 0 : -1}
-                  role={activeTab !== 'meal' ? 'button' : undefined}
+                  tabIndex={editMode ? 0 : -1}
+                  role={editMode ? 'button' : undefined}
                   aria-label={
-                    activeTab !== 'meal'
+                    editMode
                       ? 'Nhấn để chọn ảnh, sau đó dán (Ctrl+V) để thay ảnh'
                       : undefined
                   }
-                  className={`detail-img-container${imgFocused ? ' focused' : ''}${
-                    uploadingImage ? ' uploading' : ''
-                  }`}
+                  className={`detail-img-container${editMode ? ' editable' : ''}${
+                    editMode && imgFocused ? ' focused' : ''
+                  }${uploadingImage ? ' uploading' : ''}`}
                   onClick={() => {
-                    if (activeTab !== 'meal') {
+                    if (editMode) {
                       imgBoxRef.current?.focus();
                       setImgFocused(true);
                     }
                   }}
                   onFocus={() => {
-                    if (activeTab !== 'meal') setImgFocused(true);
+                    if (editMode) setImgFocused(true);
                   }}
                   onBlur={() => setImgFocused(false)}
                 >
@@ -716,7 +986,7 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
                     </div>
                   )}
 
-                  {activeTab !== 'meal' && (
+                  {editMode && (
                     <>
                       {uploadingImage ? (
                         <div className="paste-status-badge">Đang lưu ảnh...</div>
@@ -757,7 +1027,7 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
                   )}
                   <div className="detail-meta-row">
                     <span className="detail-id">ID: {String(selectedItem.id)}</span>
-                    {activeTab !== 'meal' && (
+                    {editMode && (
                       <span className="detail-paste-tip">
                         Nhấn vào ảnh rồi <strong>Ctrl+V</strong> để dán ảnh mới
                       </span>
@@ -766,18 +1036,27 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
                 </div>
               </div>
 
-              {selectedItem.is_custom && (
+              {selectedMissingNutrition && (
+                <div className="missing-nutrition-alert">
+                  <strong>Thiếu thông tin dinh dưỡng:</strong> Tất cả giá trị dinh dưỡng hiện đang
+                  bằng 0 — cần tra cứu và cập nhật lại.
+                </div>
+              )}
+
+              {editMode && (
                 <div className="detail-actions">
                   <button type="button" className="btn" onClick={handleOpenEdit}>
                     Chỉnh sửa chi tiết
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-danger"
-                    onClick={handleDeleteSelected}
-                  >
-                    Xóa
-                  </button>
+                  {(selectedItem.is_custom || isDevMode) && (
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      onClick={handleDeleteSelected}
+                    >
+                      Xóa
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -910,7 +1189,7 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
         onSave={handleSaveMeal}
       />
 
-      {activeTab !== 'meal' && (
+      {activeTab !== 'meal' && isDevMode && (
         <CategoryModal
           open={catModalOpen}
           type={activeTab}

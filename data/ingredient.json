@@ -450,7 +450,8 @@
         "Photpho": "219#mg",
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.3#mg",
-        "Vitamin B3 (Niacin)": "0.2#mg"
+        "Vitamin B3 (Niacin)": "0.2#mg",
+        "img_path": "ingredient_img/10008.png"
     },
     {
         "id": 10009,
@@ -811,7 +812,8 @@
         "Vit D3 (cholecalciferol)": "0.1#mcg",
         "Tocopherol, alpha": "0.0#mg",
         "Folate, DFE": "7#mcg",
-        "Choline, total": "15.2#mg"
+        "Choline, total": "15.2#mg",
+        "img_path": "ingredient_img/10031.png"
     },
     {
         "id": 10035,
@@ -874,7 +876,8 @@
         "Cholesterol": "13#mg",
         "C18:1 undifferentiated": "0.7#g",
         "Vit B12": "0.3#mcg",
-        "C16:1 undifferentiated": "0.0#g"
+        "C16:1 undifferentiated": "0.0#g",
+        "img_path": "ingredient_img/10035.png"
     },
     {
         "id": 10036,
@@ -937,7 +940,8 @@
         "Cholesterol": "13#mg",
         "C18:1 undifferentiated": "0.7#g",
         "Vit B12": "0.3#mcg",
-        "C16:1 undifferentiated": "0.0#g"
+        "C16:1 undifferentiated": "0.0#g",
+        "img_path": "ingredient_img/10036.png"
     },
     {
         "id": 1004,
@@ -995,7 +999,8 @@
         "Folate tổng số": "9#mcg",
         "Folate, food": "9#mcg",
         "C16:1 c": "0#g",
-        "Chất xơ": "0.4#g"
+        "Chất xơ": "0.4#g",
+        "img_path": "ingredient_img/1004.png"
     },
     {
         "id": 10047,
@@ -1300,7 +1305,8 @@
         "Vit B6": "0.1#mg",
         "Folate tổng số": "33#mcg",
         "Folate, food": "33#mcg",
-        "Chất xơ": "1.2#g"
+        "Chất xơ": "1.2#g",
+        "img_path": "ingredient_img/1007.png"
     },
     {
         "id": 1007014,
@@ -1446,7 +1452,8 @@
         "Vitamin B1 (Thiamin)": "0.1#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "1#mg",
-        "Chất xơ": "0.5#g"
+        "Chất xơ": "0.5#g",
+        "img_path": "ingredient_img/1009.png"
     },
     {
         "id": 1010,
@@ -1463,7 +1470,8 @@
         "Nước": "15#g",
         "Ash": "1.4#g",
         "Photpho": "65#mg",
-        "Chất xơ": "0.5#g"
+        "Chất xơ": "0.5#g",
+        "img_path": "ingredient_img/1010.png"
     },
     {
         "id": 1011,
@@ -1518,7 +1526,8 @@
         "Vitamin B1 (Thiamin)": "0.1#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.7#mg",
-        "Chất xơ": "0.2#g"
+        "Chất xơ": "0.2#g",
+        "img_path": "ingredient_img/1012.png"
     },
     {
         "id": 1013,
@@ -1553,7 +1562,8 @@
         "Chất bột đường": "30.8#g",
         "Nước": "57.6#g",
         "Ash": "1.1#g",
-        "Chất xơ": "0.7#g"
+        "Chất xơ": "0.7#g",
+        "img_path": "ingredient_img/1014.png"
     },
     {
         "id": 1015,
@@ -2022,7 +2032,8 @@
         "Axit béo bão hòa tổng số": "7.8#g",
         "Sugars, total": "18.4#g",
         "Chất xơ": "2.6#g",
-        "Cholesterol": "39#mg"
+        "Cholesterol": "39#mg",
+        "img_path": "ingredient_img/1032.png"
     },
     {
         "id": 1038,
@@ -2098,7 +2109,8 @@
         "Kali": "83#mg",
         "Nước": "7.4#g",
         "Ash": "9.1#g",
-        "Chất xơ": "2#g"
+        "Chất xơ": "2#g",
+        "img_path": "ingredient_img/1043.png"
     },
     {
         "id": 1043002,
@@ -2817,7 +2829,8 @@
         "Vitamin B1 (Thiamin)": "0.4#mg",
         "Vitamin B2 (Riboflavin)": "0.2#mg",
         "Vitamin B3 (Niacin)": "0.7#mg",
-        "Chất xơ": "0.5#g"
+        "Chất xơ": "0.5#g",
+        "img_path": "ingredient_img/12002.png"
     },
     {
         "id": 12003,
@@ -2950,7 +2963,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "1.9#mg",
         "Vitamin B3 (Niacin)": "0.7#mg",
-        "Chất xơ": "0.3#g"
+        "Chất xơ": "0.3#g",
+        "img_path": "ingredient_img/12008.png"
     },
     {
         "id": 12009,
@@ -2972,7 +2986,8 @@
         "Photpho": "142#mg",
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.1#mg",
-        "Vitamin B3 (Niacin)": "0.3#mg"
+        "Vitamin B3 (Niacin)": "0.3#mg",
+        "img_path": "ingredient_img/12009.png"
     },
     {
         "id": 12010,
@@ -3106,7 +3121,8 @@
         "Vitamin B5 (axit pantothenic)": "0.1#mg",
         "Vit B6": "0.0#mg",
         "Folate tổng số": "1#mcg",
-        "Folate, food": "1#mcg"
+        "Folate, food": "1#mcg",
+        "img_path": "ingredient_img/12013.png"
     },
     {
         "id": 12014,
@@ -3376,7 +3392,8 @@
         "Chất béo (Fat)": "16.5#g",
         "Chất bột đường": "66.1#g",
         "Natri": "303.0#mg",
-        "Sugars, total": "33.0#g"
+        "Sugars, total": "33.0#g",
+        "img_path": "ingredient_img/12044.png"
     },
     {
         "id": 12053,
@@ -3400,17 +3417,19 @@
     {
         "id": 12066,
         "category": "Đồ ngọt (đường, bánh, mứt, kẹo)",
-        "name_vn": "Bim bim, gạo, mặn",
+        "name_vn": "Bim bim, gạo, mặn (Snack)",
         "portion": "100#g",
-        "energy": "458#kcal",
-        "Chất đạm": "5#g",
+        "energy": "458.0#kcal",
+        "Chất đạm": "5.0#g",
         "Chất béo (Fat)": "27.5#g",
         "Chất bột đường": "47.5#g",
-        "Canxi": "125#mg",
+        "Canxi": "125.0#mg",
         "Sắt": "4.0#mg",
-        "Natri": "185#mg",
+        "Natri": "185.0#mg",
         "Chất xơ": "2.5#g",
-        "Cholesterol": "18#mg"
+        "Cholesterol": "18#mg",
+        "img_path": "ingredient_img/12066.png",
+        "name_en": ""
     },
     {
         "id": 12072,
@@ -3433,7 +3452,8 @@
         "Vitamin B3 (Niacin)": "12#mg",
         "Vitamin B5 (axit pantothenic)": "1.3#mg",
         "Vit B6": "0.2#mg",
-        "Folate tổng số": "48#mcg"
+        "Folate tổng số": "48#mcg",
+        "img_path": "ingredient_img/12072.png"
     },
     {
         "id": 12073,
@@ -3514,7 +3534,8 @@
         "Chất béo (Fat)": "29.5#g",
         "Chất bột đường": "50.8#g",
         "Natri": "206#mg",
-        "Sugars, total": "28.6#g"
+        "Sugars, total": "28.6#g",
+        "img_path": "ingredient_img/12084.png"
     },
     {
         "id": 12085,
@@ -3559,34 +3580,41 @@
         "Canxi": "212.7#mg",
         "Sắt": "1.7#mg",
         "Natri": "148.9#mg",
-        "Sugars, total": "21#g"
+        "Sugars, total": "21#g",
+        "img_path": "ingredient_img/12088.png"
     },
     {
         "id": 12089,
         "category": "Đồ ngọt (đường, bánh, mứt, kẹo)",
-        "name_vn": "Bánh gối",
+        "name_vn": "Bánh gối (Atiso)",
         "portion": "100#g",
-        "energy": "318#kcal",
+        "energy": "318.0#kcal",
         "Chất đạm": "3.7#g",
         "Chất béo (Fat)": "9.1#g",
         "Chất bột đường": "55.4#g",
-        "Canxi": "18#mg",
+        "Canxi": "18.0#mg",
         "Nước": "31.6#g",
-        "Chất xơ": "0.1#g"
+        "Chất xơ": "0.1#g",
+        "img_path": "ingredient_img/12089.png",
+        "name_en": "",
+        "Natri": "0.0#mg"
     },
     {
         "id": 12090,
         "category": "Đồ ngọt (đường, bánh, mứt, kẹo)",
-        "name_vn": "Bánh rán nhân đỗ",
+        "name_vn": "Bánh rán nhân đỗ (bánh cam)",
         "portion": "100#g",
-        "energy": "318#kcal",
+        "energy": "318.0#kcal",
         "Chất đạm": "3.7#g",
         "Chất béo (Fat)": "9.1#g",
         "Chất bột đường": "55.4#g",
-        "Canxi": "18#mg",
+        "Canxi": "18.0#mg",
         "Nước": "31.6#g",
         "Sugars, total": "35.4#g",
-        "Chất xơ": "0.1#g"
+        "Chất xơ": "0.1#g",
+        "name_en": "",
+        "Natri": "0.0#mg",
+        "img_path": "ingredient_img/12090.png"
     },
     {
         "id": 12091,
@@ -3600,7 +3628,8 @@
         "Canxi": "18#mg",
         "Nước": "31.6#g",
         "Sugars, total": "35.4#g",
-        "Chất xơ": "0.1#g"
+        "Chất xơ": "0.1#g",
+        "img_path": "ingredient_img/12091.png"
     },
     {
         "id": 13001,
@@ -3807,7 +3836,8 @@
         "Kali": "4#mg",
         "Nước": "1#g",
         "Ash": "99#g",
-        "Photpho": "70#mg"
+        "Photpho": "70#mg",
+        "img_path": "ingredient_img/13005.png"
     },
     {
         "id": 13006,
@@ -4119,7 +4149,8 @@
         "Folate, food": "51#mcg",
         "C16:1 c": "0#g",
         "C20:5 n-3 (EPA)": "0#g",
-        "C22:6 n-3 (DHA)": "0#g"
+        "C22:6 n-3 (DHA)": "0#g",
+        "img_path": "ingredient_img/13017.png"
     },
     {
         "id": 13018,
@@ -4203,7 +4234,8 @@
         "Lutein + zeaxanthin": "341#mcg",
         "Chất xơ": "0.9#g",
         "Carotene, alpha": "17#mcg",
-        "Cryptoxanthin, beta": "19#mcg"
+        "Cryptoxanthin, beta": "19#mcg",
+        "img_path": "ingredient_img/13021.png"
     },
     {
         "id": 13022,
@@ -4472,7 +4504,8 @@
         "Ash": "0.6#g",
         "Photpho": "37#mg",
         "Đồng": "0.0#mg",
-        "Vitamin B1 (Thiamin)": "0.2#mg"
+        "Vitamin B1 (Thiamin)": "0.2#mg",
+        "img_path": "ingredient_img/13039.png"
     },
     {
         "id": 13044,
@@ -4792,7 +4825,8 @@
         "C 18:3, cis, n-3 (Alpha-Linolenic Acid)": "0.0#g",
         "Ash": "0.4#g",
         "Photpho": "29#mg",
-        "C16:1 c": "0.0#g"
+        "C16:1 c": "0.0#g",
+        "img_path": "ingredient_img/14006.png"
     },
     {
         "id": 14007,
@@ -5251,7 +5285,8 @@
         "Nước": "69.9#g",
         "Ash": "1.2#g",
         "Photpho": "13#mg",
-        "Chất xơ": "0.6#g"
+        "Chất xơ": "0.6#g",
+        "img_path": "ingredient_img/15003.png"
     },
     {
         "id": 15004,
@@ -5322,7 +5357,8 @@
         "Nước": "42.9#g",
         "Ash": "0.5#g",
         "Photpho": "13#mg",
-        "Chất xơ": "0.1#g"
+        "Chất xơ": "0.1#g",
+        "img_path": "ingredient_img/15007.png"
     },
     {
         "id": 15008,
@@ -5358,7 +5394,8 @@
         "Nước": "73.2#g",
         "Ash": "1.1#g",
         "Photpho": "29.9#mg",
-        "Chất xơ": "0.6#g"
+        "Chất xơ": "0.6#g",
+        "img_path": "ingredient_img/15009.png"
     },
     {
         "id": 15010,
@@ -5466,7 +5503,8 @@
         "Nước": "39.3#g",
         "Ash": "1.2#g",
         "Photpho": "44.3#mg",
-        "Chất xơ": "0.4#g"
+        "Chất xơ": "0.4#g",
+        "img_path": "ingredient_img/15015.png"
     },
     {
         "id": 15016,
@@ -5610,7 +5648,8 @@
         "Nước": "60.5#g",
         "Ash": "1.7#g",
         "Photpho": "57.9#mg",
-        "Chất xơ": "1.2#g"
+        "Chất xơ": "1.2#g",
+        "img_path": "ingredient_img/15023.png"
     },
     {
         "id": 15024,
@@ -5628,7 +5667,8 @@
         "Nước": "45.9#g",
         "Ash": "1.4#g",
         "Photpho": "76.2#mg",
-        "Chất xơ": "0.6#g"
+        "Chất xơ": "0.6#g",
+        "img_path": "ingredient_img/15024.png"
     },
     {
         "id": 15025,
@@ -5700,7 +5740,8 @@
         "Nước": "54.8#g",
         "Ash": "0.7#g",
         "Photpho": "20.4#mg",
-        "Chất xơ": "1#g"
+        "Chất xơ": "1#g",
+        "img_path": "ingredient_img/15028.png"
     },
     {
         "id": 15029,
@@ -6400,7 +6441,8 @@
         "Nước": "81.9#g",
         "Ash": "1#g",
         "Photpho": "25.2#mg",
-        "Chất xơ": "0.6#g"
+        "Chất xơ": "0.6#g",
+        "img_path": "ingredient_img/15067.png"
     },
     {
         "id": 15068,
@@ -6607,19 +6649,19 @@
     {
         "id": 2002,
         "category": "Khoai củ và sản phẩm chế biến",
-        "name_vn": "Củ cái, tươi",
+        "name_vn": "Củ cái, tươi (khoai mỡ, khoai vạc)",
         "name_en": "Winged yam, purple yam, root, raw",
         "portion": "100#g",
-        "energy": "134#kcal",
+        "energy": "134.0#kcal",
         "Chất đạm": "3.1#g",
         "Chất béo (Fat)": "0.1#g",
         "Chất bột đường": "30.1#g",
         "Vit A-RAE": "6.9#mcg",
         "ß-carotene": "83#mcg",
         "Vit C": "1#mg",
-        "Canxi": "20#mg",
+        "Canxi": "20.0#mg",
         "Sắt": "2.9#mg",
-        "Natri": "12#mg",
+        "Natri": "12.0#mg",
         "Kali": "397#mg",
         "Kẽm": "11#mg",
         "Nước": "65.5#g",
@@ -6658,7 +6700,8 @@
         "Folate tổng số": "23#mcg",
         "Folate, food": "23#mcg",
         "Vit K (phylloquinone)": "2.6#mcg",
-        "Chất xơ": "1.8#g"
+        "Chất xơ": "1.8#g",
+        "img_path": "ingredient_img/2002.png"
     },
     {
         "id": 2003,
@@ -6865,22 +6908,23 @@
     {
         "id": 2007,
         "category": "Khoai củ và sản phẩm chế biến",
-        "name_vn": "Củ từ, tươi",
+        "name_vn": "Củ từ, tươi (khoai từ)",
         "name_en": "Lesser Yam, raw",
         "portion": "100#g",
-        "energy": "97#kcal",
+        "energy": "97.0#kcal",
         "Chất đạm": "1.5#g",
         "Chất bột đường": "22.7#g",
         "Vit C": "2#mg",
-        "Canxi": "28#mg",
+        "Canxi": "28.0#mg",
         "Sắt": "0.2#mg",
-        "Natri": "71#mg",
+        "Natri": "71.0#mg",
         "Kali": "264#mg",
         "Nước": "75#g",
         "Ash": "0.8#g",
         "Magie": "28#mg",
         "Photpho": "30#mg",
-        "Chất xơ": "1.2#g"
+        "Chất xơ": "1.2#g",
+        "Chất béo (Fat)": "0.0#g"
     },
     {
         "id": 2007002,
@@ -6962,7 +7006,8 @@
         "Folate tổng số": "11#mcg",
         "Folate, food": "11#mcg",
         "Vit K (phylloquinone)": "1.8#mcg",
-        "Chất xơ": "1.3#g"
+        "Chất xơ": "1.3#g",
+        "img_path": "ingredient_img/2008.png"
     },
     {
         "id": 2008002,
@@ -7382,7 +7427,8 @@
         "Vit K (phylloquinone)": "1.6#mcg",
         "C16:1 c": "0#g",
         "Lutein + zeaxanthin": "13#mcg",
-        "Chất xơ": "1#g"
+        "Chất xơ": "1#g",
+        "img_path": "ingredient_img/2014.png"
     },
     {
         "id": 2014002,
@@ -7855,7 +7901,8 @@
         "Folate tổng số": "26#mcg",
         "Folate, food": "26#mcg",
         "Vit K (phylloquinone)": "0.2#mcg",
-        "Chất xơ": "4.2#g"
+        "Chất xơ": "4.2#g",
+        "img_path": "ingredient_img/3001.png"
     },
     {
         "id": 3002,
@@ -7879,7 +7926,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.8#mg",
-        "Chất xơ": "3.5#g"
+        "Chất xơ": "3.5#g",
+        "img_path": "ingredient_img/3002.png"
     },
     {
         "id": 3003,
@@ -9082,7 +9130,8 @@
         "Folate tổng số": "15#mcg",
         "Folate, food": "15#mcg",
         "C16:1 c": "0.0#g",
-        "Chất xơ": "0.4#g"
+        "Chất xơ": "0.4#g",
+        "img_path": "ingredient_img/3025.png"
     },
     {
         "id": 3025002,
@@ -9391,7 +9440,8 @@
         "Folate tổng số": "16#mcg",
         "Folate, food": "16#mcg",
         "Vit K (phylloquinone)": "3#mcg",
-        "Chất xơ": "0.1#g"
+        "Chất xơ": "0.1#g",
+        "img_path": "ingredient_img/3032.png"
     },
     {
         "id": 3033,
@@ -9918,7 +9968,8 @@
         "Vit B6": "0.0#mg",
         "Folate tổng số": "6#mcg",
         "Folate, food": "6#mcg",
-        "Chất xơ": "1#g"
+        "Chất xơ": "1#g",
+        "img_path": "ingredient_img/4001.png"
     },
     {
         "id": 4001002,
@@ -9991,7 +10042,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.3#mg",
-        "Chất xơ": "1#g"
+        "Chất xơ": "1#g",
+        "img_path": "ingredient_img/4002.png"
     },
     {
         "id": 4002002,
@@ -10021,17 +10073,17 @@
     {
         "id": 4003,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Quả bí ngô, tươi",
+        "name_vn": "Quả bí ngô, tươi (bí đỏ)",
         "name_en": "Pumpkin squash, raw",
         "portion": "100#g",
-        "energy": "29#kcal",
+        "energy": "29.0#kcal",
         "Chất đạm": "0.3#g",
         "Chất béo (Fat)": "0.0#g",
         "Chất bột đường": "6.8#g",
         "Vit A-RAE": "236.8#mcg",
         "ß-carotene": "1.512#mcg",
         "Vit C": "9#mg",
-        "Canxi": "24#mg",
+        "Canxi": "24.0#mg",
         "Sắt": "0.5#mg",
         "Natri": "8.4#mg",
         "Kali": "348.5#mg",
@@ -10082,7 +10134,8 @@
         "Lutein + zeaxanthin": "1.500#mcg",
         "Chất xơ": "0.7#g",
         "Carotene, alpha": "515#mcg",
-        "Cryptoxanthin, beta": "2.145#mcg"
+        "Cryptoxanthin, beta": "2.145#mcg",
+        "img_path": "ingredient_img/4003.png"
     },
     {
         "id": 4003002,
@@ -10341,7 +10394,8 @@
         "Lycopene": "2.750#mcg",
         "Lutein + zeaxanthin": "27.4#mcg",
         "Chất xơ": "0.8#g",
-        "Carotene, alpha": "112#mcg"
+        "Carotene, alpha": "112#mcg",
+        "img_path": "ingredient_img/4005.png"
     },
     {
         "id": 4006,
@@ -10388,7 +10442,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.5#mg",
-        "Chất xơ": "1.6#g"
+        "Chất xơ": "1.6#g",
+        "img_path": "ingredient_img/4006.png"
     },
     {
         "id": 4007,
@@ -10453,7 +10508,8 @@
         "Lutein + zeaxanthin": "94#mcg",
         "Chất xơ": "1.2#g",
         "Carotene, alpha": "3.036#mcg",
-        "Cryptoxanthin, beta": "125#mcg"
+        "Cryptoxanthin, beta": "125#mcg",
+        "img_path": "ingredient_img/4007.png"
     },
     {
         "id": 4007002,
@@ -10558,7 +10614,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.6#mg",
-        "Chất xơ": "1.5#g"
+        "Chất xơ": "1.5#g",
+        "img_path": "ingredient_img/4009.png"
     },
     {
         "id": 4009002,
@@ -10644,7 +10701,8 @@
         "Folate, food": "43#mcg",
         "Vit K (phylloquinone)": "60#mcg",
         "Lutein + zeaxanthin": "310#mcg",
-        "Chất xơ": "1.6#g"
+        "Chất xơ": "1.6#g",
+        "img_path": "ingredient_img/4010.png"
     },
     {
         "id": 4010002,
@@ -10772,7 +10830,8 @@
         "Vit K (phylloquinone)": "38.2#mcg",
         "Lycopene": "20#mcg",
         "Lutein + zeaxanthin": "329#mcg",
-        "Chất xơ": "4#g"
+        "Chất xơ": "4#g",
+        "img_path": "ingredient_img/4011.png"
     },
     {
         "id": 4011002,
@@ -10890,7 +10949,8 @@
         "Vit B6": "0.1#mg",
         "Folate tổng số": "177#mcg",
         "Folate, food": "177#mcg",
-        "Chất xơ": "2#g"
+        "Chất xơ": "2#g",
+        "img_path": "ingredient_img/4013.png"
     },
     {
         "id": 4014,
@@ -11020,7 +11080,8 @@
         "Vit K (phylloquinone)": "35.8#mcg",
         "Lutein + zeaxanthin": "40#mcg",
         "Chất xơ": "1.8#g",
-        "Carotene, alpha": "1#mcg"
+        "Carotene, alpha": "1#mcg",
+        "img_path": "ingredient_img/4015.png"
     },
     {
         "id": 4015002,
@@ -11089,17 +11150,17 @@
     {
         "id": 4016,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Cải xanh, tươi",
+        "name_vn": "Cải xanh, tươi (cải bẹ xanh, cải đắng)",
         "name_en": "Mustard greens, raw",
         "portion": "100#g",
-        "energy": "23#kcal",
+        "energy": "23.0#kcal",
         "Chất đạm": "1.7#g",
         "Chất béo (Fat)": "0.1#g",
         "Chất bột đường": "3.7#g",
         "Vit A-RAE": "525#mcg",
         "ß-carotene": "6.300#mcg",
         "Vit C": "51#mg",
-        "Canxi": "89#mg",
+        "Canxi": "89.0#mg",
         "Sắt": "1.9#mg",
         "Natri": "28.6#mg",
         "Kali": "220.8#mg",
@@ -11142,7 +11203,8 @@
         "Folate, food": "187#mcg",
         "Vit K (phylloquinone)": "497.3#mcg",
         "Lutein + zeaxanthin": "9.900#mcg",
-        "Chất xơ": "1.8#g"
+        "Chất xơ": "1.8#g",
+        "img_path": "ingredient_img/4016.png"
     },
     {
         "id": 4016002,
@@ -11204,16 +11266,16 @@
     {
         "id": 4017,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Cần ta, tươi",
+        "name_vn": "Cần ta, tươi (cần nước)",
         "name_en": "Water drop-wort, raw",
         "portion": "100#g",
-        "energy": "16#kcal",
-        "Chất đạm": "1#g",
-        "Chất bột đường": "3#g",
+        "energy": "16.0#kcal",
+        "Chất đạm": "1.0#g",
+        "Chất bột đường": "3.0#g",
         "Vit A-RAE": "170.4#mcg",
         "ß-carotene": "2.045#mcg",
         "Vit C": "6#mg",
-        "Canxi": "310#mg",
+        "Canxi": "310.0#mg",
         "Sắt": "3#mg",
         "Nước": "95.3#g",
         "Ash": "0.7#g",
@@ -11221,7 +11283,10 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.3#mg",
-        "Chất xơ": "1.5#g"
+        "Chất xơ": "1.5#g",
+        "img_path": "ingredient_img/4017.png",
+        "Chất béo (Fat)": "0.0#g",
+        "Natri": "0.0#mg"
     },
     {
         "id": 4018,
@@ -11285,7 +11350,8 @@
         "Vit K (phylloquinone)": "29.3#mcg",
         "C16:1 c": "0#g",
         "Lutein + zeaxanthin": "232#mcg",
-        "Chất xơ": "1.5#g"
+        "Chất xơ": "1.5#g",
+        "img_path": "ingredient_img/4018.png"
     },
     {
         "id": 4019,
@@ -11520,7 +11586,8 @@
         "Folate tổng số": "28#mcg",
         "Folate, food": "28#mcg",
         "Vit K (phylloquinone)": "0.3#mcg",
-        "Chất xơ": "1.5#g"
+        "Chất xơ": "1.5#g",
+        "img_path": "ingredient_img/4021.png"
     },
     {
         "id": 4021002,
@@ -11652,7 +11719,8 @@
         "Nước": "92#g",
         "Ash": "0.3#g",
         "Photpho": "16#mg",
-        "Chất xơ": "0.7#g"
+        "Chất xơ": "0.7#g",
+        "img_path": "ingredient_img/4023.png"
     },
     {
         "id": 4024,
@@ -11696,15 +11764,19 @@
     {
         "id": 4026,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Dọc mùng, tươi",
+        "name_vn": "Dọc mùng, tươi (bạc hà)",
         "name_en": "Indian taro, stem, raw",
         "portion": "100#g",
-        "energy": "13#kcal",
+        "energy": "13.0#kcal",
         "Chất đạm": "0.4#g",
         "Chất bột đường": "2.8#g",
         "Nước": "96#g",
         "Ash": "0.8#g",
-        "Chất xơ": "2#g"
+        "Chất xơ": "2#g",
+        "img_path": "ingredient_img/4026.png",
+        "Chất béo (Fat)": "0.0#g",
+        "Natri": "0.0#mg",
+        "Canxi": "0.0#mg"
     },
     {
         "id": 4027,
@@ -11767,7 +11839,8 @@
         "Folate tổng số": "7#mcg",
         "Folate, food": "7#mcg",
         "Vit K (phylloquinone)": "16.4#mcg",
-        "Chất xơ": "0.7#g"
+        "Chất xơ": "0.7#g",
+        "img_path": "ingredient_img/4027.png"
     },
     {
         "id": 4028,
@@ -11789,7 +11862,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.3#mg",
-        "Chất xơ": "0.7#g"
+        "Chất xơ": "0.7#g",
+        "img_path": "ingredient_img/4028.png"
     },
     {
         "id": 4029,
@@ -11837,7 +11911,8 @@
         "Vitamin B3 (Niacin)": "1.6#mg",
         "Folate tổng số": "108#mcg",
         "Folate, food": "108#mcg",
-        "Chất xơ": "1#g"
+        "Chất xơ": "1#g",
+        "img_path": "ingredient_img/4029.png"
     },
     {
         "id": 4029002,
@@ -11940,7 +12015,8 @@
         "Folate tổng số": "62#mcg",
         "Folate, food": "62#mcg",
         "C16:1 c": "0#g",
-        "Chất xơ": "2#g"
+        "Chất xơ": "2#g",
+        "img_path": "ingredient_img/4030.png"
     },
     {
         "id": 4030002,
@@ -12081,7 +12157,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.1#mg",
         "Vitamin B3 (Niacin)": "0.5#mg",
-        "Chất xơ": "1.6#g"
+        "Chất xơ": "1.6#g",
+        "img_path": "ingredient_img/4032.png"
     },
     {
         "id": 4033,
@@ -12144,19 +12221,19 @@
     {
         "id": 4035,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Giá đậu tương, tươi",
+        "name_vn": "Giá đậu tương, tươi (giá đậu nành)",
         "name_en": "Sprout of soybeans, raw",
         "portion": "100#g",
-        "energy": "82#kcal",
+        "energy": "82.0#kcal",
         "Chất đạm": "7.7#g",
         "Chất béo (Fat)": "1.8#g",
         "Chất bột đường": "8.7#g",
         "Vit A-RAE": "2.0#mcg",
         "ß-carotene": "25#mcg",
         "Vit C": "10#mg",
-        "Canxi": "52#mg",
+        "Canxi": "52.0#mg",
         "Sắt": "1.1#mg",
-        "Natri": "14#mg",
+        "Natri": "14.0#mg",
         "Kali": "484#mg",
         "Kẽm": "1.1#mg",
         "Nước": "80.8#g",
@@ -12205,17 +12282,17 @@
     {
         "id": 4036,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Giá đậu xanh, tươi",
+        "name_vn": "Giá đậu xanh, tươi (giá đỗ)",
         "name_en": "Mungobean sprouts, raw",
         "portion": "100#g",
-        "energy": "52#kcal",
+        "energy": "52.0#kcal",
         "Chất đạm": "5.5#g",
         "Chất béo (Fat)": "0.1#g",
         "Chất bột đường": "7.1#g",
         "Vit A-RAE": "1#mcg",
         "ß-carotene": "6#mcg",
         "Vit C": "10#mg",
-        "Canxi": "38#mg",
+        "Canxi": "38.0#mg",
         "Sắt": "1.4#mg",
         "Natri": "23.0#mg",
         "Kali": "164.0#mg",
@@ -12265,7 +12342,8 @@
         "Vit K (phylloquinone)": "33#mcg",
         "Chất xơ": "2#g",
         "Carotene, alpha": "6#mcg",
-        "Cryptoxanthin, beta": "6#mcg"
+        "Cryptoxanthin, beta": "6#mcg",
+        "img_path": "ingredient_img/4036.png"
     },
     {
         "id": 4036002,
@@ -12417,7 +12495,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.1#mg",
         "Vitamin B3 (Niacin)": "1#mg",
-        "Chất xơ": "0.9#g"
+        "Chất xơ": "0.9#g",
+        "img_path": "ingredient_img/4038.png"
     },
     {
         "id": 4039,
@@ -12480,7 +12559,8 @@
         "Folate tổng số": "19#mcg",
         "Folate, food": "19#mcg",
         "Vit K (phylloquinone)": "0.4#mcg",
-        "Chất xơ": "1.1#g"
+        "Chất xơ": "1.1#g",
+        "img_path": "ingredient_img/4039.png"
     },
     {
         "id": 4040,
@@ -12658,7 +12738,8 @@
         "Folate, food": "64#mcg",
         "Vit K (phylloquinone)": "47#mcg",
         "Lutein + zeaxanthin": "1.900#mcg",
-        "Chất xơ": "0.9#g"
+        "Chất xơ": "0.9#g",
+        "img_path": "ingredient_img/4042.png"
     },
     {
         "id": 4043,
@@ -12680,7 +12761,8 @@
         "Vitamin B1 (Thiamin)": "1.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.4#mg",
-        "Chất xơ": "2#g"
+        "Chất xơ": "2#g",
+        "img_path": "ingredient_img/4043.png"
     },
     {
         "id": 4044,
@@ -12791,7 +12873,8 @@
         "Ash": "1.3#g",
         "Magie": "65.0#mg",
         "Photpho": "651.5#mg",
-        "Chất xơ": "2.5#g"
+        "Chất xơ": "2.5#g",
+        "img_path": "ingredient_img/4046.png"
     },
     {
         "id": 4047,
@@ -12883,7 +12966,8 @@
         "Vitamin B1 (Thiamin)": "0.1#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.6#mg",
-        "Chất xơ": "4.1#g"
+        "Chất xơ": "4.1#g",
+        "img_path": "ingredient_img/4050.png"
     },
     {
         "id": 4051,
@@ -12969,7 +13053,8 @@
         "Vit K (phylloquinone)": "41.6#mcg",
         "Lutein + zeaxanthin": "710#mcg",
         "Chất xơ": "2.3#g",
-        "Carotene, alpha": "9#mcg"
+        "Carotene, alpha": "9#mcg",
+        "img_path": "ingredient_img/4052.png"
     },
     {
         "id": 4053,
@@ -13071,7 +13156,8 @@
         "Vit B6": "0.0#mg",
         "Folate tổng số": "7#mcg",
         "Folate, food": "7#mcg",
-        "Chất xơ": "0.5#g"
+        "Chất xơ": "0.5#g",
+        "img_path": "ingredient_img/4054.png"
     },
     {
         "id": 4054002,
@@ -13146,7 +13232,8 @@
         "Folate, food": "72#mcg",
         "Lutein + zeaxanthin": "170#mcg",
         "Chất xơ": "1.1#g",
-        "Carotene, alpha": "185#mcg"
+        "Carotene, alpha": "185#mcg",
+        "img_path": "ingredient_img/4055.png"
     },
     {
         "id": 4055002,
@@ -13216,7 +13303,8 @@
         "Ash": "2.1#g",
         "Magie": "63#mg",
         "Photpho": "45.4#mg",
-        "Chất xơ": "2#g"
+        "Chất xơ": "2#g",
+        "img_path": "ingredient_img/4057.png"
     },
     {
         "id": 4058,
@@ -13319,19 +13407,19 @@
     {
         "id": 4061,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Ớt đỏ to, tươi",
+        "name_vn": "Ớt đỏ to, tươi (Ớt chuông đỏ)",
         "name_en": "Peppers, red, raw",
         "portion": "100#g",
-        "energy": "31#kcal",
+        "energy": "31.0#kcal",
         "Chất đạm": "0.9#g",
         "Chất béo (Fat)": "0.3#g",
         "Chất bột đường": "6.0#g",
         "Vit A-RAE": "156.5#mcg",
         "ß-carotene": "1.624#mcg",
         "Vit C": "190#mg",
-        "Canxi": "7#mg",
+        "Canxi": "7.0#mg",
         "Sắt": "0.4#mg",
-        "Natri": "2#mg",
+        "Natri": "2.0#mg",
         "Kali": "211#mg",
         "Kẽm": "0.2#mg",
         "Nước": "92.2#g",
@@ -13382,21 +13470,22 @@
         "Lutein + zeaxanthin": "51#mcg",
         "Chất xơ": "2#g",
         "Carotene, alpha": "20#mcg",
-        "Cryptoxanthin, beta": "490#mcg"
+        "Cryptoxanthin, beta": "490#mcg",
+        "img_path": "ingredient_img/4061.png"
     },
     {
         "id": 4062,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Ớt vàng to, tươi",
+        "name_vn": "Ớt vàng to, tươi (Ớt chuông vàng)",
         "name_en": "Peppers, yellow, raw",
         "portion": "100#g",
-        "energy": "34#kcal",
+        "energy": "34.0#kcal",
         "Chất đạm": "1.3#g",
         "Chất bột đường": "7.1#g",
         "Vit A-RAE": "436.8#mcg",
         "ß-carotene": "3.607#mcg",
         "Vit C": "250#mg",
-        "Canxi": "86#mg",
+        "Canxi": "86.0#mg",
         "Sắt": "3.6#mg",
         "Natri": "14.5#mg",
         "Kali": "275.1#mg",
@@ -13436,24 +13525,26 @@
         "Folate, food": "26#mcg",
         "Lutein + zeaxanthin": "121#mcg",
         "Chất xơ": "1.4#g",
-        "Carotene, alpha": "3.271#mcg"
+        "Carotene, alpha": "3.271#mcg",
+        "Chất béo (Fat)": "0.0#g",
+        "img_path": "ingredient_img/4062.png"
     },
     {
         "id": 4063,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Ớt xanh to, tươi",
+        "name_vn": "Ớt xanh to, tươi (Ớt chuông xanh)",
         "name_en": "Peppers, green, raw",
         "portion": "100#g",
-        "energy": "31#kcal",
+        "energy": "31.0#kcal",
         "Chất đạm": "1.3#g",
         "Chất béo (Fat)": "0.1#g",
         "Chất bột đường": "6.0#g",
         "Vit A-RAE": "17.4#mcg",
         "ß-carotene": "198#mcg",
         "Vit C": "103#mg",
-        "Canxi": "6#mg",
+        "Canxi": "6.0#mg",
         "Sắt": "0.8#mg",
-        "Natri": "3#mg",
+        "Natri": "3.0#mg",
         "Kali": "175#mg",
         "Kẽm": "0.1#mg",
         "Nước": "92#g",
@@ -13497,7 +13588,8 @@
         "Folate tổng số": "11#mcg",
         "Folate, food": "11#mcg",
         "Chất xơ": "1.5#g",
-        "Carotene, alpha": "22#mcg"
+        "Carotene, alpha": "22#mcg",
+        "img_path": "ingredient_img/4063.png"
     },
     {
         "id": 4064,
@@ -13533,7 +13625,8 @@
         "Vitamin B1 (Thiamin)": "0.1#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.4#mg",
-        "Chất xơ": "2#g"
+        "Chất xơ": "2#g",
+        "img_path": "ingredient_img/4065.png"
     },
     {
         "id": 4066,
@@ -13588,7 +13681,8 @@
         "Folate tổng số": "36#mcg",
         "Folate, food": "36#mcg",
         "C16:1 c": "0.0#g",
-        "Chất xơ": "1.7#g"
+        "Chất xơ": "1.7#g",
+        "img_path": "ingredient_img/4066.png"
     },
     {
         "id": 4066002,
@@ -13853,7 +13947,8 @@
         "Folate tổng số": "123#mcg",
         "Folate, food": "123#mcg",
         "C16:1 c": "0#g",
-        "Chất xơ": "1.5#g"
+        "Chất xơ": "1.5#g",
+        "img_path": "ingredient_img/4070.png"
     },
     {
         "id": 4071,
@@ -13877,19 +13972,19 @@
     {
         "id": 4072,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Rau giền cơm, tươi",
+        "name_vn": "Rau dền cơm, tươi",
         "name_en": "Amaranth, spineless, raw",
         "portion": "100#g",
-        "energy": "27#kcal",
+        "energy": "27.0#kcal",
         "Chất đạm": "3.4#g",
         "Chất béo (Fat)": "0.3#g",
         "Chất bột đường": "2.6#g",
         "Vit A-RAE": "441.6#mcg",
         "ß-carotene": "5.300#mcg",
         "Vit C": "63#mg",
-        "Canxi": "341#mg",
+        "Canxi": "341.0#mg",
         "Sắt": "4.1#mg",
-        "Natri": "20#mg",
+        "Natri": "20.0#mg",
         "Kali": "611#mg",
         "Kẽm": "0.9#mg",
         "Nước": "92#g",
@@ -13933,15 +14028,16 @@
         "Folate tổng số": "85#mcg",
         "Folate, food": "85#mcg",
         "Vit K (phylloquinone)": "1.140#mcg",
-        "Chất xơ": "1.6#g"
+        "Chất xơ": "1.6#g",
+        "img_path": "ingredient_img/4072.png"
     },
     {
         "id": 4072002,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Rau giền cơm, luộc",
+        "name_vn": "Rau dền cơm, luộc",
         "name_en": "Amaranth, green, boiled",
         "portion": "100#g",
-        "energy": "29#kcal",
+        "energy": "29.0#kcal",
         "Chất đạm": "3.4#g",
         "Chất béo (Fat)": "0.3#g",
         "Chất bột đường": "3.0#g",
@@ -13998,17 +14094,17 @@
     {
         "id": 4073,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Rau giền đỏ, tươi",
+        "name_vn": "Rau dền đỏ, tươi (rau dền tía)",
         "name_en": "Amaranth, sp. Red, raw",
         "portion": "100#g",
-        "energy": "47#kcal",
+        "energy": "47.0#kcal",
         "Chất đạm": "3.3#g",
         "Chất béo (Fat)": "0.3#g",
         "Chất bột đường": "7.7#g",
         "Vit A-RAE": "340#mcg",
         "ß-carotene": "4.080#mcg",
         "Vit C": "89#mg",
-        "Canxi": "288#mg",
+        "Canxi": "288.0#mg",
         "Sắt": "5.4#mg",
         "Natri": "55.8#mg",
         "Kali": "475.5#mg",
@@ -14022,7 +14118,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "1.1#mg",
         "Vitamin B3 (Niacin)": "1.4#mg",
-        "Chất xơ": "1.6#g"
+        "Chất xơ": "1.6#g",
+        "img_path": "ingredient_img/4073.png"
     },
     {
         "id": 4073002,
@@ -14056,17 +14153,17 @@
     {
         "id": 4074,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Rau giền trắng, tươi",
+        "name_vn": "Rau dền trắng, tươi",
         "name_en": "Amaranth, sp White, raw",
         "portion": "100#g",
-        "energy": "48#kcal",
+        "energy": "48.0#kcal",
         "Chất đạm": "3.2#g",
         "Chất béo (Fat)": "0.4#g",
         "Chất bột đường": "7.8#g",
         "Vit A-RAE": "237.9#mcg",
         "ß-carotene": "2.855#mcg",
         "Vit C": "27#mg",
-        "Canxi": "288#mg",
+        "Canxi": "288.0#mg",
         "Sắt": "6.1#mg",
         "Nước": "86.7#g",
         "Threonine": "100#mg",
@@ -14083,7 +14180,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.2#mg",
         "Vitamin B3 (Niacin)": "0.3#mg",
-        "Chất xơ": "1.5#g"
+        "Chất xơ": "1.5#g",
+        "Natri": "0.0#mg"
     },
     {
         "id": 4074002,
@@ -14179,7 +14277,8 @@
         "Vit K (phylloquinone)": "414.8#mcg",
         "Lutein + zeaxanthin": "5.650#mcg",
         "Chất xơ": "3.5#g",
-        "Cryptoxanthin, beta": "46#mcg"
+        "Cryptoxanthin, beta": "46#mcg",
+        "img_path": "ingredient_img/4075.png"
     },
     {
         "id": 4076,
@@ -14362,7 +14461,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.1#mg",
         "Vitamin B3 (Niacin)": "0.6#mg",
-        "Chất xơ": "2.5#g"
+        "Chất xơ": "2.5#g",
+        "img_path": "ingredient_img/4080.png"
     },
     {
         "id": 4080002,
@@ -14395,19 +14495,19 @@
     {
         "id": 4081,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Rau mùi, tươi",
+        "name_vn": "Rau mùi, tươi (ngò rí)",
         "name_en": "Coriander, raw",
         "portion": "100#g",
-        "energy": "22#kcal",
+        "energy": "22.0#kcal",
         "Chất đạm": "2.6#g",
         "Chất béo (Fat)": "0.3#g",
         "Chất bột đường": "2.1#g",
         "Vit A-RAE": "337.4#mcg",
         "ß-carotene": "3.930#mcg",
         "Vit C": "140#mg",
-        "Canxi": "133#mg",
+        "Canxi": "133.0#mg",
         "Sắt": "4.5#mg",
-        "Natri": "46#mg",
+        "Natri": "46.0#mg",
         "Kali": "521#mg",
         "Kẽm": "0.5#mg",
         "Nước": "93.3#g",
@@ -14438,22 +14538,23 @@
         "Lutein + zeaxanthin": "865#mcg",
         "Chất xơ": "1.8#g",
         "Carotene, alpha": "36#mcg",
-        "Cryptoxanthin, beta": "202#mcg"
+        "Cryptoxanthin, beta": "202#mcg",
+        "img_path": "ingredient_img/4081.png"
     },
     {
         "id": 4082,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Rau mùi tàu, tươi",
+        "name_vn": "Rau mùi tàu, tươi (ngò gai)",
         "name_en": "Parsley, curley, raw",
         "portion": "100#g",
-        "energy": "30#kcal",
+        "energy": "30.0#kcal",
         "Chất đạm": "2.1#g",
         "Chất béo (Fat)": "0.5#g",
         "Chất bột đường": "4.2#g",
         "Vit A-RAE": "420#mcg",
         "ß-carotene": "5.040#mcg",
         "Vit C": "177#mg",
-        "Canxi": "20#mg",
+        "Canxi": "20.0#mg",
         "Sắt": "2.9#mg",
         "Natri": "38.6#mg",
         "Kali": "236.7#mg",
@@ -14503,7 +14604,8 @@
         "Vit K (phylloquinone)": "1.640#mcg",
         "C16:1 c": "0.0#g",
         "Lutein + zeaxanthin": "5.561#mcg",
-        "Chất xơ": "1.6#g"
+        "Chất xơ": "1.6#g",
+        "img_path": "ingredient_img/4082.png"
     },
     {
         "id": 4083,
@@ -14567,7 +14669,8 @@
         "Vit K (phylloquinone)": "482.9#mcg",
         "C16:1 c": "0.0#g",
         "Lutein + zeaxanthin": "868#mcg",
-        "Chất xơ": "1#g"
+        "Chất xơ": "1#g",
+        "img_path": "ingredient_img/4083.png"
     },
     {
         "id": 4083002,
@@ -14677,7 +14780,8 @@
         "Vitamin B1 (Thiamin)": "0.1#mg",
         "Vitamin B2 (Riboflavin)": "0.1#mg",
         "Vitamin B3 (Niacin)": "1.3#mg",
-        "Chất xơ": "2.1#g"
+        "Chất xơ": "2.1#g",
+        "img_path": "ingredient_img/4085.png"
     },
     {
         "id": 4086,
@@ -14707,7 +14811,8 @@
         "Vitamin B3 (Niacin)": "2.2#mg",
         "Lutein + zeaxanthin": "5.419#mcg",
         "Chất xơ": "2.5#g",
-        "Carotene, alpha": "573#mcg"
+        "Carotene, alpha": "573#mcg",
+        "img_path": "ingredient_img/4086.png"
     },
     {
         "id": 4087,
@@ -14746,7 +14851,8 @@
         "Photpho": "55#mg",
         "Đồng": "0.3#mg",
         "Mangan": "3.6#mg",
-        "Chất xơ": "3.8#g"
+        "Chất xơ": "3.8#g",
+        "img_path": "ingredient_img/4088.png"
     },
     {
         "id": 4089,
@@ -14818,7 +14924,8 @@
         "Vitamin B2 (Riboflavin)": "0.1#mg",
         "Vitamin B3 (Niacin)": "0.7#mg",
         "C16:1 c": "0#g",
-        "Chất xơ": "0.5#g"
+        "Chất xơ": "0.5#g",
+        "img_path": "ingredient_img/4090.png"
     },
     {
         "id": 4091,
@@ -14977,7 +15084,8 @@
         "Folate tổng số": "16#mcg",
         "Folate, food": "16#mcg",
         "Vit K (phylloquinone)": "0.1#mcg",
-        "Chất xơ": "1.7#g"
+        "Chất xơ": "1.7#g",
+        "img_path": "ingredient_img/4096.png"
     },
     {
         "id": 4096002,
@@ -15113,7 +15221,8 @@
         "Folate tổng số": "93#mcg",
         "Folate, food": "93#mcg",
         "Vit K (phylloquinone)": "4.6#mcg",
-        "Chất xơ": "1#g"
+        "Chất xơ": "1#g",
+        "img_path": "ingredient_img/4098.png"
     },
     {
         "id": 4098002,
@@ -15176,19 +15285,19 @@
     {
         "id": 4099,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Súp lơ trắng, tươi",
+        "name_vn": "Súp lơ trắng, tươi (bông cải trắng)",
         "name_en": "Cauliflower, raw",
         "portion": "100#g",
-        "energy": "34#kcal",
+        "energy": "34.0#kcal",
         "Chất đạm": "2.5#g",
         "Chất béo (Fat)": "0.1#g",
         "Chất bột đường": "5.6#g",
         "Vit A-RAE": "0.6#mcg",
         "ß-carotene": "8#mcg",
         "Vit C": "34#mg",
-        "Canxi": "26#mg",
+        "Canxi": "26.0#mg",
         "Sắt": "1.4#mg",
-        "Natri": "20#mg",
+        "Natri": "20.0#mg",
         "Kali": "349#mg",
         "Kẽm": "0.2#mg",
         "Nước": "90.9#g",
@@ -15235,7 +15344,8 @@
         "Folate, food": "57#mcg",
         "Vit K (phylloquinone)": "16#mcg",
         "Lutein + zeaxanthin": "33#mcg",
-        "Chất xơ": "0.9#g"
+        "Chất xơ": "0.9#g",
+        "img_path": "ingredient_img/4099.png"
     },
     {
         "id": 4099002,
@@ -15303,19 +15413,19 @@
     {
         "id": 4100,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Súp lơ xanh, tươi",
+        "name_vn": "Súp lơ xanh, tươi (bông cải xanh)",
         "name_en": "Broccoli, raw",
         "portion": "100#g",
-        "energy": "39#kcal",
+        "energy": "39.0#kcal",
         "Chất đạm": "2.9#g",
         "Chất béo (Fat)": "0.3#g",
         "Chất bột đường": "6.0#g",
         "Vit A-RAE": "7.7#mcg",
         "ß-carotene": "93#mcg",
         "Vit C": "88.1#mg",
-        "Canxi": "33#mg",
+        "Canxi": "33.0#mg",
         "Sắt": "0.7#mg",
-        "Natri": "23#mg",
+        "Natri": "23.0#mg",
         "Kali": "300#mg",
         "Kẽm": "0.6#mg",
         "Nước": "89.7#g",
@@ -15363,7 +15473,8 @@
         "Vit K (phylloquinone)": "20.2#mcg",
         "C16:1 c": "0#g",
         "Lutein + zeaxanthin": "42#mcg",
-        "Chất xơ": "3.2#g"
+        "Chất xơ": "3.2#g",
+        "img_path": "ingredient_img/4100.png"
     },
     {
         "id": 4100002,
@@ -15487,7 +15598,8 @@
         "Folate tổng số": "150#mcg",
         "Folate, food": "150#mcg",
         "C16:1 c": "0#g",
-        "Chất xơ": "5#g"
+        "Chất xơ": "5#g",
+        "img_path": "ingredient_img/4101.png"
     },
     {
         "id": 4102,
@@ -15512,7 +15624,8 @@
         "Photpho": "18.3#mg",
         "Đồng": "0.4#mg",
         "Mangan": "0.7#mg",
-        "Chất xơ": "3.6#g"
+        "Chất xơ": "3.6#g",
+        "img_path": "ingredient_img/4102.png"
     },
     {
         "id": 4103,
@@ -15573,7 +15686,8 @@
         "Folate, food": "3#mcg",
         "Vit K (phylloquinone)": "1.4#mcg",
         "Lutein + zeaxanthin": "26#mcg",
-        "Chất xơ": "1.5#g"
+        "Chất xơ": "1.5#g",
+        "img_path": "ingredient_img/4103.png"
     },
     {
         "id": 4104,
@@ -15702,7 +15816,8 @@
         "Ash": "0.6#g",
         "Photpho": "176.6#mg",
         "Vitamin B1 (Thiamin)": "0.0#mg",
-        "Vitamin B2 (Riboflavin)": "0.0#mg"
+        "Vitamin B2 (Riboflavin)": "0.0#mg",
+        "img_path": "ingredient_img/4108.png"
     },
     {
         "id": 4108002,
@@ -15777,7 +15892,8 @@
         "Ash": "0.7#g",
         "Photpho": "183.3#mg",
         "Vitamin B1 (Thiamin)": "0.0#mg",
-        "Vitamin B2 (Riboflavin)": "0.0#mg"
+        "Vitamin B2 (Riboflavin)": "0.0#mg",
+        "img_path": "ingredient_img/4109.png"
     },
     {
         "id": 4109002,
@@ -16260,7 +16376,8 @@
         "Vit B6": "0.9#mg",
         "Folate tổng số": "160#mcg",
         "Folate, food": "160#mcg",
-        "Chất xơ": "7#g"
+        "Chất xơ": "7#g",
+        "img_path": "ingredient_img/4125.png"
     },
     {
         "id": 4126,
@@ -16285,19 +16402,21 @@
     {
         "id": 4127,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Nấm hương, tươi",
+        "name_vn": "Nấm hương, tươi (Nấm đông cô)",
         "name_en": "Mushroom, shiitake, raw",
         "portion": "100#g",
-        "energy": "51#kcal",
+        "energy": "51.0#kcal",
         "Chất đạm": "5.5#g",
         "Chất béo (Fat)": "0.5#g",
         "Chất bột đường": "6.1#g",
-        "Canxi": "27#mg",
+        "Canxi": "27.0#mg",
         "Sắt": "5.2#mg",
         "Nước": "87#g",
         "Ash": "0.9#g",
         "Photpho": "89#mg",
-        "Chất xơ": "3#g"
+        "Chất xơ": "3#g",
+        "img_path": "ingredient_img/4127.png",
+        "Natri": "0.0#mg"
     },
     {
         "id": 4128,
@@ -16345,7 +16464,8 @@
         "Vitamin B1 (Thiamin)": "0.1#mg",
         "Vitamin B2 (Riboflavin)": "0.1#mg",
         "Vitamin B3 (Niacin)": "3.3#mg",
-        "Chất xơ": "1.1#g"
+        "Chất xơ": "1.1#g",
+        "img_path": "ingredient_img/4128.png"
     },
     {
         "id": 4129,
@@ -16366,7 +16486,8 @@
         "Vitamin B1 (Thiamin)": "0.1#mg",
         "Vitamin B2 (Riboflavin)": "0.3#mg",
         "Vitamin B3 (Niacin)": "9.1#mg",
-        "Chất xơ": "1.1#g"
+        "Chất xơ": "1.1#g",
+        "img_path": "ingredient_img/4129.png"
     },
     {
         "id": 4130,
@@ -16442,7 +16563,8 @@
         "Kali": "2.544#mg",
         "Kẽm": "6.2#mg",
         "Nước": "10#g",
-        "Chất xơ": "8.4#g"
+        "Chất xơ": "8.4#g",
+        "img_path": "ingredient_img/4132.png"
     },
     {
         "id": 4133,
@@ -16499,23 +16621,24 @@
         "C18:3 undifferentiated": "0.0#g",
         "Folate, DFE": "48#mcg",
         "Choline, total": "47.7#mg",
-        "Glucose (Dextrose)": "0.2#g"
+        "Glucose (Dextrose)": "0.2#g",
+        "img_path": "ingredient_img/4133.png"
     },
     {
         "id": 4134,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Cải ngồng",
+        "name_vn": "Cải ngồng (cải ngọt)",
         "portion": "100#g",
-        "energy": "17#kcal",
+        "energy": "17.0#kcal",
         "Chất đạm": "1.5#g",
         "Chất béo (Fat)": "0.2#g",
         "Chất bột đường": "2.1#g",
         "Vit A-RAE": "223#mcg",
         "ß-carotene": "2.681#mcg",
         "Vit C": "45#mg",
-        "Canxi": "105#mg",
+        "Canxi": "105.0#mg",
         "Sắt": "0.8#mg",
-        "Natri": "65#mg",
+        "Natri": "65.0#mg",
         "Kali": "252#mg",
         "Kẽm": "0.1#mg",
         "Nước": "95.3#g",
@@ -16565,7 +16688,9 @@
         "Folate, DFE": "66#mcg",
         "Choline, total": "6.4#mg",
         "Carotene, alpha": "1#mcg",
-        "C18:1 t": "0.0#g"
+        "C18:1 t": "0.0#g",
+        "img_path": "ingredient_img/4134.png",
+        "name_en": ""
     },
     {
         "id": 4134002,
@@ -16637,18 +16762,18 @@
     {
         "id": 4135,
         "category": "Rau, quả, củ dùng làm rau",
-        "name_vn": "Rau cải chíp",
+        "name_vn": "Rau cải chíp (cải thìa nhỏ)",
         "portion": "100#g",
-        "energy": "17#kcal",
+        "energy": "17.0#kcal",
         "Chất đạm": "1.5#g",
         "Chất béo (Fat)": "0.2#g",
         "Chất bột đường": "2.1#g",
         "Vit A-RAE": "223#mcg",
         "ß-carotene": "2.681#mcg",
         "Vit C": "45#mg",
-        "Canxi": "105#mg",
+        "Canxi": "105.0#mg",
         "Sắt": "0.8#mg",
-        "Natri": "65#mg",
+        "Natri": "65.0#mg",
         "Kali": "252#mg",
         "Kẽm": "0.1#mg",
         "Nước": "95.3#g",
@@ -16698,7 +16823,9 @@
         "Tocopherol, alpha": "0.0#mg",
         "Folate, DFE": "66#mcg",
         "Choline, total": "6.4#mg",
-        "Carotene, alpha": "1#mcg"
+        "Carotene, alpha": "1#mcg",
+        "img_path": "ingredient_img/4135.png",
+        "name_en": ""
     },
     {
         "id": 4135002,
@@ -16777,7 +16904,8 @@
         "Chất béo (Fat)": "60#g",
         "Chất bột đường": "20#g",
         "Natri": "1.600#mg",
-        "Sugars, total": "20#g"
+        "Sugars, total": "20#g",
+        "img_path": "ingredient_img/4139.png"
     },
     {
         "id": 5001,
@@ -16806,7 +16934,8 @@
         "Vitamin B3 (Niacin)": "0.3#mg",
         "Vit B6": "0.0#mg",
         "Chất xơ": "0.7#g",
-        "Cryptoxanthin, beta": "10#mcg"
+        "Cryptoxanthin, beta": "10#mcg",
+        "img_path": "ingredient_img/5001.png"
     },
     {
         "id": 5002,
@@ -16871,7 +17000,8 @@
         "Lutein + zeaxanthin": "129#mcg",
         "Chất xơ": "1.4#g",
         "Carotene, alpha": "12#mcg",
-        "Cryptoxanthin, beta": "116#mcg"
+        "Cryptoxanthin, beta": "116#mcg",
+        "img_path": "ingredient_img/5002.png"
     },
     {
         "id": 5003,
@@ -16926,7 +17056,8 @@
         "Vitamin B5 (axit pantothenic)": "0.2#mg",
         "Vit B6": "0.1#mg",
         "C16:1 c": "0#g",
-        "Chất xơ": "1.3#g"
+        "Chất xơ": "1.3#g",
+        "img_path": "ingredient_img/5003.png"
     },
     {
         "id": 5004,
@@ -16945,7 +17076,8 @@
         "Ash": "0.5#g",
         "Magie": "25#mg",
         "Photpho": "15#mg",
-        "Chất xơ": "1.3#g"
+        "Chất xơ": "1.3#g",
+        "img_path": "ingredient_img/5004.png"
     },
     {
         "id": 5005,
@@ -16958,22 +17090,23 @@
         "Chất bột đường": "70.3#g",
         "Nước": "22#g",
         "Ash": "2.7#g",
-        "Chất xơ": "2.3#g"
+        "Chất xơ": "2.3#g",
+        "img_path": "ingredient_img/5005.png"
     },
     {
         "id": 5006,
         "category": "Quả chín",
-        "name_vn": "Chuối tây, tươi",
+        "name_vn": "Chuối tây, tươi (chuối sứ)",
         "name_en": "Banana, raw",
         "portion": "100#g",
-        "energy": "66#kcal",
+        "energy": "66.0#kcal",
         "Chất đạm": "0.9#g",
         "Chất béo (Fat)": "0.3#g",
-        "Chất bột đường": "15#g",
+        "Chất bột đường": "15.0#g",
         "Vit A-RAE": "3.2#mcg",
         "ß-carotene": "26#mcg",
         "Vit C": "6#mg",
-        "Canxi": "12#mg",
+        "Canxi": "12.0#mg",
         "Sắt": "0.5#mg",
         "Natri": "17.1#mg",
         "Kali": "285.5#mg",
@@ -17023,22 +17156,23 @@
         "Vit K (phylloquinone)": "0.5#mcg",
         "C16:1 c": "0.0#g",
         "Lutein + zeaxanthin": "22#mcg",
-        "Carotene, alpha": "25#mcg"
+        "Carotene, alpha": "25#mcg",
+        "img_path": "ingredient_img/5006.png"
     },
     {
         "id": 5007,
         "category": "Quả chín",
-        "name_vn": "Chuối tiêu, tươi",
+        "name_vn": "Chuối tiêu, tươi (chuối già)",
         "name_en": "Banana, dwarf, raw",
         "portion": "100#g",
-        "energy": "100#kcal",
+        "energy": "100.0#kcal",
         "Chất đạm": "1.5#g",
         "Chất béo (Fat)": "0.2#g",
-        "Chất bột đường": "23#g",
+        "Chất bột đường": "23.0#g",
         "Vit A-RAE": "3.7#mcg",
         "ß-carotene": "45#mcg",
         "Vit C": "6#mg",
-        "Canxi": "8#mg",
+        "Canxi": "8.0#mg",
         "Sắt": "0.6#mg",
         "Natri": "19.3#mg",
         "Kali": "329.4#mg",
@@ -17053,23 +17187,27 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.7#mg",
-        "Chất xơ": "0.8#g"
+        "Chất xơ": "0.8#g",
+        "img_path": "ingredient_img/5007.png"
     },
     {
         "id": 5008,
         "category": "Quả chín",
-        "name_vn": "Dâu gia, tươi",
+        "name_vn": "Dâu gia, tươi (dâu da đất)",
         "name_en": "Fruit of Baccaurea sapida, tươi",
         "portion": "100#g",
-        "energy": "27#kcal",
+        "energy": "27.0#kcal",
         "Chất đạm": "0.6#g",
         "Chất bột đường": "6.2#g",
         "Vit C": "2#mg",
-        "Canxi": "20#mg",
+        "Canxi": "20.0#mg",
         "Sắt": "0.5#mg",
         "Nước": "92.8#g",
         "Ash": "0.4#g",
-        "Photpho": "12#mg"
+        "Photpho": "12#mg",
+        "img_path": "ingredient_img/5008.png",
+        "Chất béo (Fat)": "0.0#g",
+        "Natri": "0.0#mg"
     },
     {
         "id": 5009,
@@ -17113,7 +17251,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.3#mg",
-        "Chất xơ": "4#g"
+        "Chất xơ": "4#g",
+        "img_path": "ingredient_img/5009.png"
     },
     {
         "id": 5010,
@@ -17177,7 +17316,8 @@
         "C16:1 c": "0#g",
         "Lutein + zeaxanthin": "130#mcg",
         "Chất xơ": "0.7#g",
-        "Cryptoxanthin, beta": "98#mcg"
+        "Cryptoxanthin, beta": "98#mcg",
+        "img_path": "ingredient_img/5010.png"
     },
     {
         "id": 5011,
@@ -17242,7 +17382,8 @@
         "Lycopene": "2.001#mcg",
         "Lutein + zeaxanthin": "28#mcg",
         "Chất xơ": "0.5#g",
-        "Cryptoxanthin, beta": "78#mcg"
+        "Cryptoxanthin, beta": "78#mcg",
+        "img_path": "ingredient_img/5011.png"
     },
     {
         "id": 5012,
@@ -17305,7 +17446,8 @@
         "Folate, food": "19#mcg",
         "Vit K (phylloquinone)": "2.9#mcg",
         "Lutein + zeaxanthin": "27#mcg",
-        "Chất xơ": "0.4#g"
+        "Chất xơ": "0.4#g",
+        "img_path": "ingredient_img/5012.png"
     },
     {
         "id": 5013,
@@ -17321,7 +17463,8 @@
         "Nước": "93.3#g",
         "Ash": "1.6#g",
         "Photpho": "21#mg",
-        "Chất xơ": "0.5#g"
+        "Chất xơ": "0.5#g",
+        "img_path": "ingredient_img/5013.png"
     },
     {
         "id": 5014,
@@ -17350,7 +17493,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.2#mg",
-        "Chất xơ": "0.8#g"
+        "Chất xơ": "0.8#g",
+        "img_path": "ingredient_img/5014.png"
     },
     {
         "id": 5015,
@@ -17414,7 +17558,8 @@
         "Folate, food": "15#mcg",
         "Vit K (phylloquinone)": "0.7#mcg",
         "C16:1 c": "0#g",
-        "Chất xơ": "0.4#g"
+        "Chất xơ": "0.4#g",
+        "img_path": "ingredient_img/5015.png"
     },
     {
         "id": 5016,
@@ -17479,7 +17624,8 @@
         "C16:1 c": "0#g",
         "Lutein + zeaxanthin": "91#mcg",
         "Chất xơ": "1.5#g",
-        "Cryptoxanthin, beta": "67#mcg"
+        "Cryptoxanthin, beta": "67#mcg",
+        "img_path": "ingredient_img/5016.png"
     },
     {
         "id": 5017,
@@ -17546,19 +17692,20 @@
         "Lutein + zeaxanthin": "4#mcg",
         "Chất xơ": "0.6#g",
         "Carotene, alpha": "48#mcg",
-        "Cryptoxanthin, beta": "761#mcg"
+        "Cryptoxanthin, beta": "761#mcg",
+        "img_path": "ingredient_img/5017.png"
     },
     {
         "id": 5018,
         "category": "Quả chín",
-        "name_vn": "Gioi, tươi",
+        "name_vn": "Gioi, tươi (doi, roi, mận)",
         "name_en": "Ohia; Malaya roseapple, raw",
         "portion": "100#g",
-        "energy": "27#kcal",
+        "energy": "27.0#kcal",
         "Chất đạm": "0.4#g",
         "Chất bột đường": "6.4#g",
         "Vit C": "30#mg",
-        "Canxi": "12#mg",
+        "Canxi": "12.0#mg",
         "Sắt": "0.5#mg",
         "Kali": "123#mg",
         "Kẽm": "0.0#mg",
@@ -17571,7 +17718,10 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.2#mg",
-        "Chất xơ": "2.9#g"
+        "Chất xơ": "2.9#g",
+        "Chất béo (Fat)": "0.0#g",
+        "Natri": "0.0#mg",
+        "img_path": "ingredient_img/5018.png"
     },
     {
         "id": 5019,
@@ -17591,7 +17741,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.1#mg",
         "Vitamin B3 (Niacin)": "3.3#mg",
-        "Chất xơ": "2.4#g"
+        "Chất xơ": "2.4#g",
+        "img_path": "ingredient_img/5019.png"
     },
     {
         "id": 5020,
@@ -17656,7 +17807,8 @@
         "Lycopene": "158#mcg",
         "Lutein + zeaxanthin": "834#mcg",
         "Chất xơ": "2.5#g",
-        "Cryptoxanthin, beta": "1.447#mcg"
+        "Cryptoxanthin, beta": "1.447#mcg",
+        "img_path": "ingredient_img/5020.png"
     },
     {
         "id": 5021,
@@ -17701,22 +17853,23 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.2#mg",
-        "Chất xơ": "2.5#g"
+        "Chất xơ": "2.5#g",
+        "img_path": "ingredient_img/5021.png"
     },
     {
         "id": 5022,
         "category": "Quả chín",
-        "name_vn": "Hồng xiêm, tươi",
+        "name_vn": "Hồng xiêm, tươi (sapoche)",
         "name_en": "Sapodilla, sapota ponderosa, raw",
         "portion": "100#g",
-        "energy": "58#kcal",
+        "energy": "58.0#kcal",
         "Chất đạm": "0.5#g",
         "Chất béo (Fat)": "0.7#g",
         "Chất bột đường": "12.5#g",
         "Vit C": "8#mg",
-        "Canxi": "52#mg",
+        "Canxi": "52.0#mg",
         "Sắt": "2.3#mg",
-        "Natri": "12#mg",
+        "Natri": "12.0#mg",
         "Kali": "193#mg",
         "Kẽm": "0.1#mg",
         "Nước": "85.7#g",
@@ -17754,7 +17907,8 @@
         "Folate tổng số": "14#mcg",
         "Folate, food": "14#mcg",
         "C16:1 c": "0.5#g",
-        "Chất xơ": "2.5#g"
+        "Chất xơ": "2.5#g",
+        "img_path": "ingredient_img/5022.png"
     },
     {
         "id": 5023,
@@ -17818,7 +17972,8 @@
         "Vit K (phylloquinone)": "4.5#mcg",
         "C16:1 c": "0#g",
         "Chất xơ": "0.6#g",
-        "Carotene, alpha": "6#mcg"
+        "Carotene, alpha": "6#mcg",
+        "img_path": "ingredient_img/5023.png"
     },
     {
         "id": 5024,
@@ -17863,7 +18018,8 @@
         "Vit K (phylloquinone)": "4.6#mcg",
         "C16:1 c": "0.0#g",
         "Chất xơ": "2.5#g",
-        "Carotene, alpha": "50#mcg"
+        "Carotene, alpha": "50#mcg",
+        "img_path": "ingredient_img/5024.png"
     },
     {
         "id": 5025,
@@ -17892,38 +18048,42 @@
         "Vitamin B3 (Niacin)": "0.5#mg",
         "Vitamin B5 (axit pantothenic)": "0.1#mg",
         "Vit B6": "0.2#mg",
-        "Chất xơ": "1.9#g"
+        "Chất xơ": "1.9#g",
+        "img_path": "ingredient_img/5025.png"
     },
     {
         "id": 5026,
         "category": "Quả chín",
-        "name_vn": "Mắc coọc, tươi",
+        "name_vn": "Mắc coọc, tươi (mắc cọp)",
         "name_en": "Wild Himalayan pear, raw",
         "portion": "100#g",
-        "energy": "24#kcal",
+        "energy": "24.0#kcal",
         "Chất đạm": "0.2#g",
         "Chất bột đường": "5.7#g",
         "Vit C": "2#mg",
-        "Canxi": "32#mg",
+        "Canxi": "32.0#mg",
         "Sắt": "0.6#mg",
         "Nước": "93.8#g",
         "Ash": "0.3#g",
-        "Photpho": "7#mg"
+        "Photpho": "7#mg",
+        "img_path": "ingredient_img/5026.png",
+        "Chất béo (Fat)": "0.0#g",
+        "Natri": "0.0#mg"
     },
     {
         "id": 5027,
         "category": "Quả chín",
-        "name_vn": "Mận tím, tươi",
+        "name_vn": "Mận tím, tươi (mận bắc)",
         "name_en": "Japanese plum, raw",
         "portion": "100#g",
-        "energy": "23#kcal",
+        "energy": "23.0#kcal",
         "Chất đạm": "0.6#g",
         "Chất béo (Fat)": "0.2#g",
         "Chất bột đường": "4.6#g",
         "Vit A-RAE": "138.7#mcg",
         "ß-carotene": "1.633#mcg",
         "Vit C": "3#mg",
-        "Canxi": "28#mg",
+        "Canxi": "28.0#mg",
         "Sắt": "0.4#mg",
         "Kali": "157#mg",
         "Kẽm": "0.1#mg",
@@ -17971,7 +18131,9 @@
         "C16:1 c": "0#g",
         "Lutein + zeaxanthin": "327#mcg",
         "Chất xơ": "0.7#g",
-        "Carotene, alpha": "63#mcg"
+        "Carotene, alpha": "63#mcg",
+        "img_path": "ingredient_img/5027.png",
+        "Natri": "0.0#mg"
     },
     {
         "id": 5028,
@@ -18013,7 +18175,8 @@
         "Folate tổng số": "14#mcg",
         "Folate, food": "14#mcg",
         "C16:1 c": "0#g",
-        "Chất xơ": "1.2#g"
+        "Chất xơ": "1.2#g",
+        "img_path": "ingredient_img/5028.png"
     },
     {
         "id": 5029,
@@ -18031,16 +18194,16 @@
     {
         "id": 5030,
         "category": "Quả chín",
-        "name_vn": "Mít mật , tươi",
+        "name_vn": "Mít mật , tươi (mít ướt, mít bở)",
         "name_en": "Jackfruit, sweet type, raw",
         "portion": "100#g",
-        "energy": "67#kcal",
+        "energy": "67.0#kcal",
         "Chất đạm": "1.5#g",
         "Chất bột đường": "15.2#g",
         "Vit A-RAE": "6.6#mcg",
         "ß-carotene": "80#mcg",
         "Vit C": "5#mg",
-        "Canxi": "21#mg",
+        "Canxi": "21.0#mg",
         "Sắt": "0.4#mg",
         "Nước": "82.2#g",
         "Ash": "1.1#g",
@@ -18048,7 +18211,10 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.7#mg",
-        "Chất xơ": "1.2#g"
+        "Chất xơ": "1.2#g",
+        "Chất béo (Fat)": "0.0#g",
+        "Natri": "0.0#mg",
+        "img_path": "ingredient_img/5030.png"
     },
     {
         "id": 5031,
@@ -18237,7 +18403,8 @@
         "Vit B6": "0.2#mg",
         "Folate tổng số": "14#mcg",
         "Folate, food": "14#mcg",
-        "Chất xơ": "0.8#g"
+        "Chất xơ": "0.8#g",
+        "img_path": "ingredient_img/5034.png"
     },
     {
         "id": 5035,
@@ -18279,7 +18446,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.1#mg",
         "Vitamin B3 (Niacin)": "0.3#mg",
-        "Chất xơ": "1#g"
+        "Chất xơ": "1#g",
+        "img_path": "ingredient_img/5035.png"
     },
     {
         "id": 5036,
@@ -18382,7 +18550,8 @@
         "Vit K (phylloquinone)": "14.6#mcg",
         "Lutein + zeaxanthin": "72#mcg",
         "Chất xơ": "0.6#g",
-        "Carotene, alpha": "1#mcg"
+        "Carotene, alpha": "1#mcg",
+        "img_path": "ingredient_img/5037.png"
     },
     {
         "id": 5038,
@@ -18489,7 +18658,8 @@
         "Vit K (phylloquinone)": "2.6#mcg",
         "C16:1 c": "0.0#g",
         "Lycopene": "5.204#mcg",
-        "Chất xơ": "6#g"
+        "Chất xơ": "6#g",
+        "img_path": "ingredient_img/5040.png"
     },
     {
         "id": 5041,
@@ -18506,7 +18676,8 @@
         "Nước": "88.3#g",
         "Ash": "0.5#g",
         "Photpho": "69#mg",
-        "Chất xơ": "0.4#g"
+        "Chất xơ": "0.4#g",
+        "img_path": "ingredient_img/5041.png"
     },
     {
         "id": 5042,
@@ -18586,15 +18757,16 @@
         "Nước": "83.9#g",
         "Ash": "0.6#g",
         "Photpho": "24.1#mg",
-        "Chất xơ": "0.9#g"
+        "Chất xơ": "0.9#g",
+        "img_path": "ingredient_img/5043.png"
     },
     {
         "id": 5044,
         "category": "Quả chín",
-        "name_vn": "Quả thanh long, tươi",
+        "name_vn": "Quả thanh long, tươi (ruột đỏ, trắng)",
         "name_en": "Dragon's eyes fruit, raw",
         "portion": "100#g",
-        "energy": "47#kcal",
+        "energy": "47.0#kcal",
         "Chất đạm": "1.3#g",
         "Chất bột đường": "10.5#g",
         "Vit C": "9.6#mg",
@@ -18603,7 +18775,10 @@
         "Nước": "87.6#g",
         "Ash": "0.6#g",
         "Photpho": "10.8#mg",
-        "Chất xơ": "1.8#g"
+        "Chất xơ": "1.8#g",
+        "img_path": "ingredient_img/5044.png",
+        "Chất béo (Fat)": "0.0#g",
+        "Natri": "0.0#mg"
     },
     {
         "id": 5045,
@@ -18623,16 +18798,16 @@
     {
         "id": 5046,
         "category": "Quả chín",
-        "name_vn": "Quất chín, tươi",
+        "name_vn": "Quất chín, tươi (tắc)",
         "name_en": "Mandarin, raw",
         "portion": "100#g",
-        "energy": "42#kcal",
+        "energy": "42.0#kcal",
         "Chất đạm": "0.9#g",
         "Chất bột đường": "9.6#g",
         "Vit A-RAE": "8.3#mcg",
         "ß-carotene": "100#mcg",
         "Vit C": "43#mg",
-        "Canxi": "124#mg",
+        "Canxi": "124.0#mg",
         "Sắt": "0.3#mg",
         "Nước": "89#g",
         "Ash": "0.5#g",
@@ -18640,7 +18815,10 @@
         "Vitamin B1 (Thiamin)": "0.1#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.2#mg",
-        "Chất xơ": "4.1#g"
+        "Chất xơ": "4.1#g",
+        "Chất béo (Fat)": "0.0#g",
+        "Natri": "0.0#mg",
+        "img_path": "ingredient_img/5046.png"
     },
     {
         "id": 5047,
@@ -18705,7 +18883,8 @@
         "Lutein + zeaxanthin": "243#mcg",
         "Chất xơ": "0.6#g",
         "Carotene, alpha": "21#mcg",
-        "Cryptoxanthin, beta": "485#mcg"
+        "Cryptoxanthin, beta": "485#mcg",
+        "img_path": "ingredient_img/5047.png"
     },
     {
         "id": 5048,
@@ -18739,7 +18918,8 @@
         "Folate tổng số": "36#mcg",
         "Folate, food": "36#mcg",
         "Chất xơ": "1.4#g",
-        "Carotene, alpha": "6#mcg"
+        "Carotene, alpha": "6#mcg",
+        "img_path": "ingredient_img/5048.png"
     },
     {
         "id": 5049,
@@ -18784,7 +18964,8 @@
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.6#mg",
         "Vit B6": "0.0#mg",
-        "Chất xơ": "0.7#g"
+        "Chất xơ": "0.7#g",
+        "img_path": "ingredient_img/5050.png"
     },
     {
         "id": 5051,
@@ -18849,7 +19030,8 @@
         "Vit K (phylloquinone)": "2.2#mcg",
         "Lutein + zeaxanthin": "29#mcg",
         "Chất xơ": "0.6#g",
-        "Cryptoxanthin, beta": "11#mcg"
+        "Cryptoxanthin, beta": "11#mcg",
+        "img_path": "ingredient_img/5051.png"
     },
     {
         "id": 5052,
@@ -18895,7 +19077,8 @@
         "Folate, food": "14#mcg",
         "Vit K (phylloquinone)": "0.4#mcg",
         "C16:1 c": "0#g",
-        "Chất xơ": "1.1#g"
+        "Chất xơ": "1.1#g",
+        "img_path": "ingredient_img/5052.png"
     },
     {
         "id": 5053,
@@ -18938,7 +19121,8 @@
         "Folate, food": "12#mcg",
         "Vit K (phylloquinone)": "1.6#mcg",
         "C16:1 c": "0#g",
-        "Chất xơ": "1#g"
+        "Chất xơ": "1#g",
+        "img_path": "ingredient_img/5053.png"
     },
     {
         "id": 5054,
@@ -18963,17 +19147,17 @@
     {
         "id": 5055,
         "category": "Quả chín",
-        "name_vn": "Xoài chín, tươi",
+        "name_vn": "Xoài chín, tươi (Xoài tứ quý, xoài cát, xoài keo, xoài thái)",
         "name_en": "Mango, common, ripe, raw",
         "portion": "100#g",
-        "energy": "69#kcal",
+        "energy": "69.0#kcal",
         "Chất đạm": "0.6#g",
         "Chất béo (Fat)": "0.3#g",
         "Chất bột đường": "15.9#g",
         "Vit A-RAE": "38.2#mcg",
         "ß-carotene": "445#mcg",
         "Vit C": "30#mg",
-        "Canxi": "10#mg",
+        "Canxi": "10.0#mg",
         "Sắt": "0.4#mg",
         "Natri": "2.1#mg",
         "Kali": "114.1#mg",
@@ -19022,7 +19206,8 @@
         "Vit K (phylloquinone)": "4.2#mcg",
         "C16:1 c": "0.0#g",
         "Carotene, alpha": "17#mcg",
-        "Cryptoxanthin, beta": "11#mcg"
+        "Cryptoxanthin, beta": "11#mcg",
+        "img_path": "ingredient_img/5055.png"
     },
     {
         "id": 5056,
@@ -19169,7 +19354,8 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
         "Vitamin B3 (Niacin)": "0.3#mg",
-        "Chất xơ": "1.5#g"
+        "Chất xơ": "1.5#g",
+        "img_path": "ingredient_img/5061.png"
     },
     {
         "id": 6001,
@@ -19519,7 +19705,8 @@
         "portion": "100#g",
         "energy": "897#kcal",
         "Chất béo (Fat)": "99.7#g",
-        "Nước": "0.3#g"
+        "Nước": "0.3#g",
+        "img_path": "ingredient_img/6023.png"
     },
     {
         "id": 7001,
@@ -20518,7 +20705,8 @@
         "Folate tổng số": "5#mcg",
         "Folate, food": "5#mcg",
         "C16:1 c": "0.2#g",
-        "C20:4 n-6": "0.0#g"
+        "C20:4 n-6": "0.0#g",
+        "img_path": "ingredient_img/7017.png"
     },
     {
         "id": 7018,
@@ -24540,7 +24728,8 @@
         "Ash": "0.9#g",
         "Photpho": "288.2#mg",
         "Vit E": "9.7#mg",
-        "Vitamin B2 (Riboflavin)": "0#mg"
+        "Vitamin B2 (Riboflavin)": "0#mg",
+        "img_path": "ingredient_img/7087.png"
     },
     {
         "id": 7087002,
@@ -24612,7 +24801,8 @@
         "Serine": "1.006.2#mg",
         "Ash": "1.1#g",
         "Photpho": "316.4#mg",
-        "Vitamin B2 (Riboflavin)": "0.0#mg"
+        "Vitamin B2 (Riboflavin)": "0.0#mg",
+        "img_path": "ingredient_img/7088.png"
     },
     {
         "id": 7088002,
@@ -24684,7 +24874,8 @@
         "Ash": "1.2#g",
         "Photpho": "347.9#mg",
         "Vit E": "156.2#mg",
-        "Vitamin B2 (Riboflavin)": "0#mg"
+        "Vitamin B2 (Riboflavin)": "0#mg",
+        "img_path": "ingredient_img/7089.png"
     },
     {
         "id": 7090,
@@ -24828,7 +25019,8 @@
         "C18:2 undifferentiated": "0.1#g",
         "C18:3 undifferentiated": "0.0#g",
         "Folate, DFE": "8#mcg",
-        "C20:4 undifferentiated": "0.0#g"
+        "C20:4 undifferentiated": "0.0#g",
+        "img_path": "ingredient_img/7094.png"
     },
     {
         "id": 7094003,
@@ -27008,7 +27200,8 @@
         "C16:1 c": "0.0#g",
         "C20:4 n-6": "0.0#g",
         "C20:5 n-3 (EPA)": "0.1#g",
-        "C22:6 n-3 (DHA)": "0.3#g"
+        "C22:6 n-3 (DHA)": "0.3#g",
+        "img_path": "ingredient_img/8040.png"
     },
     {
         "id": 8040003,
@@ -27613,7 +27806,8 @@
         "Selen": "58.8#mcg",
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.0#mg",
-        "Vitamin B3 (Niacin)": "3.2#mg"
+        "Vitamin B3 (Niacin)": "3.2#mg",
+        "img_path": "ingredient_img/8052.png"
     },
     {
         "id": 8052002,
@@ -27940,10 +28134,10 @@
     {
         "id": 8062,
         "category": "Thủy sản và sản phẩm chế biến",
-        "name_vn": "Cá điêu hồng",
+        "name_vn": "Cá diêu hồng (cá điêu hồng, cá rô phi đỏ)",
         "name_en": "Red tilapia",
         "portion": "100#g",
-        "energy": "111#kcal",
+        "energy": "111.0#kcal",
         "Chất đạm": "17.1#g",
         "Chất béo (Fat)": "3.3#g",
         "Chất bột đường": "3.1#g",
@@ -27973,7 +28167,9 @@
         "Photpho": "368.3#mg",
         "Vit E": "15.8#mg",
         "Vitamin B1 (Thiamin)": "0.0#mg",
-        "Vitamin B2 (Riboflavin)": "0.0#mg"
+        "Vitamin B2 (Riboflavin)": "0.0#mg",
+        "img_path": "ingredient_img/8062.png",
+        "Natri": "0.0#mg"
     },
     {
         "id": 8063,
@@ -28732,7 +28928,8 @@
         "C22:4": "0.0#g",
         "Fatty acids, total trans-polyenoic": "0.0#g",
         "Tocotrienol, alpha": "0.0#mg",
-        "Tocotrienol, gamma": "0.0#mg"
+        "Tocotrienol, gamma": "0.0#mg",
+        "img_path": "ingredient_img/8092.png"
     },
     {
         "id": 8093,
@@ -29356,6 +29553,77 @@
         "Vitamin B1 (Thiamin)": "0.0#mg",
         "Vitamin B2 (Riboflavin)": "0.1#mg",
         "Folate tổng số": "16.6#mcg",
-        "Folate, food": "16.6#mcg"
+        "Folate, food": "16.6#mcg",
+        "img_path": "ingredient_img/9012.png"
+    },
+    {
+        "id": 8081015,
+        "category": "Quả chín",
+        "name_vn": "Chuối cau, tươi",
+        "name_en": "",
+        "portion": "100#g",
+        "energy": "0.0#kcal",
+        "Chất đạm": "0.0#g",
+        "Chất béo (Fat)": "0.0#g",
+        "Chất bột đường": "0.0#g",
+        "Natri": "0.0#mg",
+        "Canxi": "0.0#mg",
+        "img_path": "ingredient_img/8081015.png"
+    },
+    {
+        "id": 8081016,
+        "category": "Quả chín",
+        "name_vn": "Bòn bon, tươi",
+        "name_en": "",
+        "portion": "100#g",
+        "energy": "0.0#kcal",
+        "Chất đạm": "0.0#g",
+        "Chất béo (Fat)": "0.0#g",
+        "Chất bột đường": "0.0#g",
+        "Natri": "0.0#mg",
+        "Canxi": "0.0#mg",
+        "img_path": "ingredient_img/8081016.png"
+    },
+    {
+        "id": 8081017,
+        "category": "Rau, quả, củ dùng làm rau",
+        "name_vn": "Nấm bào ngư",
+        "name_en": "",
+        "portion": "100#g",
+        "energy": "0.0#kcal",
+        "Chất đạm": "0.0#g",
+        "Chất béo (Fat)": "0.0#g",
+        "Chất bột đường": "0.0#g",
+        "Natri": "0.0#mg",
+        "Canxi": "0.0#mg",
+        "img_path": "ingredient_img/8081017.png"
+    },
+    {
+        "id": 8081018,
+        "category": "Gia vị, nước chấm",
+        "name_vn": "Nước mắm chua ngọt",
+        "name_en": "",
+        "portion": "100#g",
+        "energy": "0.0#kcal",
+        "Chất đạm": "0.0#g",
+        "Chất béo (Fat)": "0.0#g",
+        "Chất bột đường": "0.0#g",
+        "Natri": "0.0#mg",
+        "Canxi": "0.0#mg",
+        "img_path": "ingredient_img/8081018.png"
+    },
+    {
+        "id": 8081019,
+        "category": "Rau, quả, củ dùng làm rau",
+        "name_vn": "Củ dền, tươi",
+        "name_en": "",
+        "portion": "100#g",
+        "energy": "0.0#kcal",
+        "Chất đạm": "0.0#g",
+        "Chất béo (Fat)": "0.0#g",
+        "Chất bột đường": "0.0#g",
+        "Natri": "0.0#mg",
+        "Canxi": "0.0#mg",
+        "img_path": "ingredient_img/8081019.png"
     }
 ]

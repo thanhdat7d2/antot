@@ -24,7 +24,7 @@ export const api = {
 
   async uploadImage(
     file: File,
-    uploadType: 'dish' | 'ingredient',
+    uploadType: 'dish' | 'ingredient' | 'meal',
     itemId?: string | number
   ): Promise<{ status: string; img_path?: string; message?: string }> {
     const formData = new FormData();
