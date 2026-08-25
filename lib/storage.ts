@@ -89,3 +89,20 @@ export async function getCategoryImages(): Promise<Record<string, string>> {
     return {};
   }
 }
+
+export async function getPicturedIngredientIds(): Promise<string[]> {
+  const ingredients = await readBaseData<IngredientItem[]>('ingredient.json', []);
+  const results = await Promise.all(
+    ingredients.map(async (item) => {
+      if (!item.img_path) return null;
+      const fullPath = path.join(process.cwd(), 'public', item.img_path);
+      try {
+        await fs.access(fullPath);
+        return String(item.id);
+      } catch {
+        return null;
+      }
+    })
+  );
+  return results.filter((id): id is string => id !== null);
+}

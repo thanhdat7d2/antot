@@ -1,6 +1,7 @@
 export type Gender = 'Nam' | 'Nữ';
 export type GoalType = 'Duy trì' | 'Tăng cân' | 'Giảm cân';
 export type TimeOfDay = 'Sáng' | 'Trưa' | 'Chiều' | 'Tối' | 'Xế';
+export type MenuPeriod = 'day' | 'week' | 'month';
 
 export interface Profile {
   name: string;
@@ -16,6 +17,9 @@ export interface Profile {
   goal: GoalType;
   goal_weight: number | null;
   goal_speed: number | null;
+  goal_start_date?: string | null;
+  goal_end_date?: string | null;
+  activity_note?: string;
 }
 
 export interface NutritionTarget {
@@ -128,10 +132,52 @@ export interface MacroTargets {
   carb: number;
 }
 
+export interface PlannedMenuItem {
+  id: string;
+  kind: 'ingredient' | 'dish';
+  name_vn: string;
+  category: string;
+  img_path?: string;
+  amount_g: number;
+  energy: number;
+  protein: number;
+  fat: number;
+  carb: number;
+}
+
+export interface PlannedMealSlot {
+  slot: 'Sáng' | 'Trưa' | 'Xế' | 'Tối';
+  items: PlannedMenuItem[];
+  energy: number;
+  protein: number;
+  fat: number;
+  carb: number;
+}
+
+export interface GeneratedDayPlan {
+  id: string;
+  dayIndex: number;
+  label: string;
+  dateISO?: string;
+  slots: PlannedMealSlot[];
+  totals: MacroTargets;
+}
+
+export interface SavedGeneratedMenu {
+  id: string;
+  name: string;
+  period: MenuPeriod;
+  createdAt: string;
+  targetMacros: MacroTargets;
+  days: GeneratedDayPlan[];
+}
+
 export interface UserWorkspaceData {
   version: number;
   exportedAt?: string;
   profile: Profile | null;
+  familiarIngredientIds: string[];
+  familiarDishIds: string[];
   customIngredients: IngredientItem[];
   customDishes: DishItem[];
   ingredientOverrides: Record<string, Partial<IngredientItem>>;
@@ -139,4 +185,5 @@ export interface UserWorkspaceData {
   meals: MealItem[];
   dayMenus: DayMenu[];
   weekMenus: WeekMenu[];
+  savedMenus: SavedGeneratedMenu[];
 }

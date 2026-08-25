@@ -1,10 +1,13 @@
+import { DEMO_PROFILE } from './demoProfile';
 import type { UserWorkspaceData } from './types';
 
-const STORAGE_KEY = 'antot_user_workspace_v1';
+const STORAGE_KEY = 'antot_user_workspace_v2';
 
 export const EMPTY_USER_WORKSPACE: UserWorkspaceData = {
-  version: 1,
+  version: 2,
   profile: null,
+  familiarIngredientIds: [],
+  familiarDishIds: [],
   customIngredients: [],
   customDishes: [],
   ingredientOverrides: {},
@@ -12,18 +15,41 @@ export const EMPTY_USER_WORKSPACE: UserWorkspaceData = {
   meals: [],
   dayMenus: [],
   weekMenus: [],
+  savedMenus: [],
 };
 
-export function loadUserWorkspace(): UserWorkspaceData {
-  if (typeof window === 'undefined') return EMPTY_USER_WORKSPACE;
+export function createDemoWorkspace(defaultFamiliarIngredientIds: string[]): UserWorkspaceData {
+  return {
+    ...EMPTY_USER_WORKSPACE,
+    profile: { ...DEMO_PROFILE },
+    familiarIngredientIds: [...defaultFamiliarIngredientIds],
+    familiarDishIds: [],
+  };
+}
+
+export function loadUserWorkspace(defaultFamiliarIngredientIds: string[] = []): UserWorkspaceData {
+  if (typeof window === 'undefined') {
+    return createDemoWorkspace(defaultFamiliarIngredientIds);
+  }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return EMPTY_USER_WORKSPACE;
+    if (!raw) {
+      // First-time visit: initialize with default demo profile & pictured ingredients as familiar
+      const demo = createDemoWorkspace(defaultFamiliarIngredientIds);
+      saveUserWorkspace(demo);
+      return demo;
+    }
     const parsed = JSON.parse(raw) as Partial<UserWorkspaceData>;
     return {
       ...EMPTY_USER_WORKSPACE,
       ...parsed,
-      version: 1,
+      version: 2,
+      familiarIngredientIds: Array.isArray(parsed.familiarIngredientIds)
+        ? parsed.familiarIngredientIds.map(String)
+        : [...defaultFamiliarIngredientIds],
+      familiarDishIds: Array.isArray(parsed.familiarDishIds)
+        ? parsed.familiarDishIds.map(String)
+        : [],
       customIngredients: Array.isArray(parsed.customIngredients) ? parsed.customIngredients : [],
       customDishes: Array.isArray(parsed.customDishes) ? parsed.customDishes : [],
       ingredientOverrides:
@@ -37,9 +63,10 @@ export function loadUserWorkspace(): UserWorkspaceData {
       meals: Array.isArray(parsed.meals) ? parsed.meals : [],
       dayMenus: Array.isArray(parsed.dayMenus) ? parsed.dayMenus : [],
       weekMenus: Array.isArray(parsed.weekMenus) ? parsed.weekMenus : [],
+      savedMenus: Array.isArray(parsed.savedMenus) ? parsed.savedMenus : [],
     };
   } catch {
-    return EMPTY_USER_WORKSPACE;
+    return createDemoWorkspace(defaultFamiliarIngredientIds);
   }
 }
 
@@ -55,7 +82,7 @@ export function saveUserWorkspace(data: UserWorkspaceData): void {
 export function exportUserWorkspaceToFile(data: UserWorkspaceData): void {
   const payload: UserWorkspaceData = {
     ...data,
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -81,7 +108,13 @@ export async function parseUserWorkspaceFile(file: File): Promise<UserWorkspaceD
   return {
     ...EMPTY_USER_WORKSPACE,
     ...parsed,
-    version: 1,
+    version: 2,
+    familiarIngredientIds: Array.isArray(parsed.familiarIngredientIds)
+      ? parsed.familiarIngredientIds.map(String)
+      : [],
+    familiarDishIds: Array.isArray(parsed.familiarDishIds)
+      ? parsed.familiarDishIds.map(String)
+      : [],
     customIngredients: Array.isArray(parsed.customIngredients) ? parsed.customIngredients : [],
     customDishes: Array.isArray(parsed.customDishes) ? parsed.customDishes : [],
     ingredientOverrides:
@@ -93,6 +126,7 @@ export async function parseUserWorkspaceFile(file: File): Promise<UserWorkspaceD
     meals: Array.isArray(parsed.meals) ? parsed.meals : [],
     dayMenus: Array.isArray(parsed.dayMenus) ? parsed.dayMenus : [],
     weekMenus: Array.isArray(parsed.weekMenus) ? parsed.weekMenus : [],
+    savedMenus: Array.isArray(parsed.savedMenus) ? parsed.savedMenus : [],
   };
 }
 

@@ -1,6 +1,6 @@
 import MenuPlannerClient from '@/components/menu/MenuPlannerClient';
 import { readBaseData } from '@/lib/storage';
-import type { DishItem, NutritionNeedsItem } from '@/lib/types';
+import type { DishItem, IngredientItem, NutritionNeedsItem } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,8 +9,9 @@ export const metadata = {
 };
 
 export default async function MenuPage() {
-  const [needs, baseDishes] = await Promise.all([
+  const [needs, baseIngredients, baseDishes] = await Promise.all([
     readBaseData<NutritionNeedsItem[]>('needs.json', []),
+    readBaseData<IngredientItem[]>('ingredient.json', []),
     readBaseData<DishItem[]>('dish.json', []),
   ]);
 
@@ -18,6 +19,7 @@ export default async function MenuPage() {
     <MenuPlannerClient
       initialData={{
         needs,
+        baseIngredients,
         baseDishes,
       }}
     />

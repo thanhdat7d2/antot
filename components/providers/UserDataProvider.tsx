@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
+  createDemoWorkspace,
   EMPTY_USER_WORKSPACE,
   exportUserWorkspaceToFile,
   loadUserWorkspace,
@@ -14,6 +15,7 @@ import type {
   IngredientItem,
   MealItem,
   Profile,
+  SavedGeneratedMenu,
   UserWorkspaceData,
   WeekMenu,
 } from '@/lib/types';
@@ -22,6 +24,8 @@ interface UserDataContextValue {
   workspace: UserWorkspaceData;
   hydrated: boolean;
   setProfile: (profile: Profile | null) => void;
+  toggleFamiliarIngredient: (id: string | number) => void;
+  toggleFamiliarDish: (id: string | number) => void;
   setCustomIngredients: (items: IngredientItem[]) => void;
   setCustomDishes: (items: DishItem[]) => void;
   upsertIngredientOverride: (id: string | number, fields: Partial<IngredientItem>) => void;
@@ -29,6 +33,9 @@ interface UserDataContextValue {
   setMeals: (items: MealItem[]) => void;
   setDayMenus: (items: DayMenu[]) => void;
   setWeekMenus: (items: WeekMenu[]) => void;
+  saveGeneratedMenu: (menu: SavedGeneratedMenu) => void;
+  deleteSavedMenu: (id: string) => void;
+  loadDemoProfile: () => void;
   exportToFile: () => void;
   importFromFile: (file: File) => Promise<void>;
   resetWorkspace: () => void;
@@ -36,14 +43,22 @@ interface UserDataContextValue {
 
 const UserDataContext = createContext<UserDataContextValue | undefined>(undefined);
 
-export function UserDataProvider({ children }: { children: React.ReactNode }) {
-  const [workspace, setWorkspace] = useState<UserWorkspaceData>(EMPTY_USER_WORKSPACE);
+export function UserDataProvider({
+  children,
+  defaultFamiliarIngredientIds,
+}: {
+  children: React.ReactNode;
+  defaultFamiliarIngredientIds: string[];
+}) {
+  const [workspace, setWorkspace] = useState<UserWorkspaceData>(() =>
+    createDemoWorkspace(defaultFamiliarIngredientIds)
+  );
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setWorkspace(loadUserWorkspace());
+    setWorkspace(loadUserWorkspace(defaultFamiliarIngredientIds));
     setHydrated(true);
-  }, []);
+  }, [defaultFamiliarIngredientIds]);
 
   const updateWorkspace = useCallback(
     (updater: (prev: UserWorkspaceData) => UserWorkspaceData) => {
@@ -59,6 +74,38 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
   const setProfile = useCallback(
     (profile: Profile | null) => {
       updateWorkspace((prev) => ({ ...prev, profile }));
+    },
+    [updateWorkspace]
+  );
+
+  const toggleFamiliarIngredient = useCallback(
+    (id: string | number) => {
+      const key = String(id);
+      updateWorkspace((prev) => {
+        const exists = prev.familiarIngredientIds.includes(key);
+        return {
+          ...prev,
+          familiarIngredientIds: exists
+            ? prev.familiarIngredientIds.filter((x) => x !== key)
+            : [...prev.familiarIngredientIds, key],
+        };
+      });
+    },
+    [updateWorkspace]
+  );
+
+  const toggleFamiliarDish = useCallback(
+    (id: string | number) => {
+      const key = String(id);
+      updateWorkspace((prev) => {
+        const exists = prev.familiarDishIds.includes(key);
+        return {
+          ...prev,
+          familiarDishIds: exists
+            ? prev.familiarDishIds.filter((x) => x !== key)
+            : [...prev.familiarDishIds, key],
+        };
+      });
     },
     [updateWorkspace]
   );
@@ -126,6 +173,32 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
     [updateWorkspace]
   );
 
+  const saveGeneratedMenu = useCallback(
+    (menu: SavedGeneratedMenu) => {
+      updateWorkspace((prev) => ({
+        ...prev,
+        savedMenus: [menu, ...prev.savedMenus.filter((m) => m.id !== menu.id)],
+      }));
+    },
+    [updateWorkspace]
+  );
+
+  const deleteSavedMenu = useCallback(
+    (id: string) => {
+      updateWorkspace((prev) => ({
+        ...prev,
+        savedMenus: prev.savedMenus.filter((m) => m.id !== id),
+      }));
+    },
+    [updateWorkspace]
+  );
+
+  const loadDemoProfile = useCallback(() => {
+    const demo = createDemoWorkspace(defaultFamiliarIngredientIds);
+    saveUserWorkspace(demo);
+    setWorkspace(demo);
+  }, [defaultFamiliarIngredientIds]);
+
   const exportToFile = useCallback(() => {
     exportUserWorkspaceToFile(workspace);
   }, [workspace]);
@@ -147,6 +220,8 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
         workspace,
         hydrated,
         setProfile,
+        toggleFamiliarIngredient,
+        toggleFamiliarDish,
         setCustomIngredients,
         setCustomDishes,
         upsertIngredientOverride,
@@ -154,6 +229,9 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
         setMeals,
         setDayMenus,
         setWeekMenus,
+        saveGeneratedMenu,
+        deleteSavedMenu,
+        loadDemoProfile,
         exportToFile,
         importFromFile,
         resetWorkspace,

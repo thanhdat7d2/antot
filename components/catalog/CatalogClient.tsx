@@ -80,6 +80,8 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
   const { setConfig } = useTopBar();
   const {
     workspace,
+    toggleFamiliarIngredient,
+    toggleFamiliarDish,
     setCustomIngredients,
     setCustomDishes,
     upsertIngredientOverride,
@@ -89,7 +91,7 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
 
   const isDevMode = initialData.isDevMode;
 
-  const [activeTab, setActiveTab] = useState<CatalogTab>('dish');
+  const [activeTab, setActiveTab] = useState<CatalogTab>('ingredient');
   const [baseIngredients, setBaseIngredients] = useState<IngredientItem[]>(
     initialData.baseIngredients
   );
@@ -99,9 +101,12 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [onlyFamiliar, setOnlyFamiliar] = useState(false);
   const [onlyMissingNutrition, setOnlyMissingNutrition] = useState(false);
   const [selectedId, setSelectedId] = useState<string | number | null>(
-    initialData.baseDishes[0]?.id ?? initialData.baseIngredients[0]?.id ?? null
+    initialData.baseIngredients.find((i) => Boolean(i.img_path))?.id ??
+      initialData.baseIngredients[0]?.id ??
+      null
   );
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const [imgVersions, setImgVersions] = useState<Record<string, number>>({});
@@ -182,6 +187,7 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
       setActiveTab(next);
       setSearch('');
       setCategoryFilter('');
+      setOnlyFamiliar(false);
       setOnlyMissingNutrition(false);
       setVisibleCount(PAGE_SIZE);
       setImgFocused(false);
@@ -227,6 +233,22 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
     [activeProfile, needsDatabase]
   );
 
+  const familiarIngSet = useMemo(
+    () => new Set(workspace.familiarIngredientIds.map(String)),
+    [workspace.familiarIngredientIds]
+  );
+  const familiarDishSet = useMemo(
+    () => new Set(workspace.familiarDishIds.map(String)),
+    [workspace.familiarDishIds]
+  );
+
+  const familiarCount =
+    activeTab === 'ingredient'
+      ? familiarIngSet.size
+      : activeTab === 'dish'
+        ? familiarDishSet.size
+        : 0;
+
   const missingNutritionCount = useMemo(() => {
     const list = activeTab === 'ingredient' ? ingredients : activeTab === 'dish' ? dishes : [];
     return list.filter((item) => hasMissingNutrition(item)).length;
@@ -235,7 +257,9 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
   const filteredItems = useMemo(() => {
     const q = search.toLowerCase().trim();
     const list = activeTab === 'ingredient' ? ingredients : activeTab === 'dish' ? dishes : [];
+    const famSet = activeTab === 'ingredient' ? familiarIngSet : familiarDishSet;
     return list.filter((item) => {
+      if (onlyFamiliar && !famSet.has(String(item.id))) return false;
       if (onlyMissingNutrition && !hasMissingNutrition(item)) return false;
       const matchesSearch =
         !q ||
@@ -245,11 +269,21 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
       const matchesCat = !categoryFilter || item.category === categoryFilter;
       return matchesSearch && matchesCat;
     });
-  }, [activeTab, ingredients, dishes, search, categoryFilter, onlyMissingNutrition]);
+  }, [
+    activeTab,
+    ingredients,
+    dishes,
+    familiarIngSet,
+    familiarDishSet,
+    onlyFamiliar,
+    search,
+    categoryFilter,
+    onlyMissingNutrition,
+  ]);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [search, categoryFilter, activeTab, onlyMissingNutrition]);
+  }, [search, categoryFilter, activeTab, onlyMissingNutrition, onlyFamiliar]);
 
   useEffect(() => {
     const sentinel = loadMoreRef.current;
@@ -749,6 +783,15 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
             onSelect={(cat) => setCategoryFilter(cat)}
           />
 
+          <button
+            type="button"
+            className={`familiar-filter-btn${onlyFamiliar ? ' active' : ''}`}
+            onClick={() => setOnlyFamiliar((prev) => !prev)}
+            title="Lọc danh sách nguyên liệu/món ăn quen thuộc của hồ sơ hiện tại"
+          >
+            ★ Quen thuộc ({familiarCount})
+          </button>
+
           {missingNutritionCount > 0 && (
             <button
               type="button"
@@ -886,6 +929,10 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
                     const kcal = Math.round(parseNutrient(item.energy));
                     const protein = Number(parseNutrient(item['Chất đạm']).toFixed(1));
                     const missingNut = hasMissingNutrition(item);
+                    const isFamiliar =
+                      activeTab === 'ingredient'
+                        ? familiarIngSet.has(String(item.id))
+                        : familiarDishSet.has(String(item.id));
 
                     return (
                       <div
@@ -899,6 +946,11 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
                       >
                         {missingNut && (
                           <span className="card-badge card-badge-missing">Thiếu dinh dưỡng</span>
+                        )}
+                        {isFamiliar && !item.is_custom && (
+                          <span className="card-badge card-badge-familiar" title="Quen thuộc">
+                            ★
+                          </span>
                         )}
                         {item.is_custom && <span className="card-badge">Tự tạo</span>}
                         {!item.is_custom && item.is_user_edited && (
@@ -1027,6 +1079,31 @@ export default function CatalogClient({ initialData }: { initialData: CatalogIni
                   )}
                   <div className="detail-meta-row">
                     <span className="detail-id">ID: {String(selectedItem.id)}</span>
+                    {activeTab !== 'meal' && (
+                      <button
+                        type="button"
+                        className={`familiar-item-toggle${
+                          (activeTab === 'ingredient' ? familiarIngSet : familiarDishSet).has(
+                            String(selectedItem.id)
+                          )
+                            ? ' active'
+                            : ''
+                        }`}
+                        onClick={() => {
+                          if (activeTab === 'ingredient') {
+                            toggleFamiliarIngredient(selectedItem.id);
+                          } else {
+                            toggleFamiliarDish(selectedItem.id);
+                          }
+                        }}
+                      >
+                        {(activeTab === 'ingredient' ? familiarIngSet : familiarDishSet).has(
+                          String(selectedItem.id)
+                        )
+                          ? '★ Quen thuộc'
+                          : '☆ Đánh dấu quen thuộc'}
+                      </button>
+                    )}
                     {editMode && (
                       <span className="detail-paste-tip">
                         Nhấn vào ảnh rồi <strong>Ctrl+V</strong> để dán ảnh mới

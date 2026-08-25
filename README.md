@@ -1,34 +1,57 @@
 # Ăn Tốt — Scientific Vietnamese Nutrition Planner
 
-A full-stack **Next.js (App Router) + React + TypeScript** web application for scientific nutrition planning, personal BMI & daily nutritional requirement tracking, food/ingredient cataloging, and daily/weekly meal evaluation based on Vietnamese Food Composition datasets.
+A full-stack **Next.js (App Router) + React + TypeScript** web application for scientific nutrition planning, personal BMI & daily nutritional requirement tracking, Vietnamese food/ingredient cataloging, and probabilistic daily/weekly/monthly meal generation.
+
+---
+
+## Preview
+
+### Catalog & Visual Category Picker
+![Catalog Overview](public/demo/catalog.png)
+![Catalog Category Grid](public/demo/catalog2.png)
+
+### Probabilistic Menu Planner (Daily / Weekly / Monthly)
+![Menu Planner](public/demo/menu.png)
+
+### Personal Health Profile & Recommended Daily Needs
+![Profile & Nutritional Needs](public/demo/profile.png)
 
 ---
 
 ## Key Features
 
-- **Personal Health Profile & Nutritional Requirements (`/profile`)**
-  - Automatic age & age-group classification (from infants `0–5 tháng` to seniors `≥75 tuổi`).
-  - Rule-based field enablement for physical labor level and physiological status (pregnancy/lactation).
-  - Live BMI calculation & classification (automatically hidden for athletes, pregnant/lactating women, or special medical conditions).
-  - Weight management goals (**Maintain**, **Gain**, **Lose**) with target date estimation and automatic macro/calorie range adjustments.
 - **Food, Ingredient & Meal Catalog (`/catalog`)**
-  - Searchable, category-filterable split-screen catalog covering Vietnamese ingredients and prepared dishes.
-  - Per-nutrient horizontal progress bars comparing each nutrient's amount against the user's personalized daily requirement (or the average Vietnamese adult RDA when no profile is configured).
-  - Custom Ingredient, Custom Dish (auto-computed from ingredient weights), and Custom Meal builders.
-  - Category Manager (add, rename, delete with cascading updates) and image upload support.
-- **Daily & Weekly Menu Planner (`/menu`)**
-  - Compose daily menus from saved meals and assemble 7-day weekly meal plans.
-  - Real-time nutritional assessment against the user's personalized profile targets with color-coded macro progress bars and macronutrient energy ratio recommendations (Protein 12–20%, Fat 20–30%, Carb 50–65%).
+  - Searchable, split-screen catalog of Vietnamese ingredients and prepared dishes with an anchored visual category dropdown (`public/category_img/`).
+  - Per-nutrient horizontal progress bars comparing each nutrient against the user's personalized daily requirement (or average Vietnamese adult RDA when no profile is configured).
+  - **Familiar Ingredients (`★ Quen thuộc`)**: Each profile maintains its own familiar ingredient/dish set used to personalize menu generation.
+  - **Missing-Nutrition Flagging**: Highlights items with zeroed nutrition fields (`Thiếu dinh dưỡng`) for easy research and completion.
+  - **Edit Mode & Developer/User Separation**:
+    - In **Developer Mode** (`npm run dev`), edits and clipboard-pasted images (`Ctrl+V`) update the official JSON datasets directly.
+    - In **User Mode** (production), official datasets are read-only; all user additions and edits are stored locally in the user's personal profile workspace.
+- **Probabilistic Menu Planner (`/menu`)**
+  - Generates **Daily (1 day)**, **Weekly (7 days)**, and **Monthly (30 days)** meal plans using only the profile's familiar ingredients.
+  - Optimizes portion sizes to match daily caloric and macronutrient targets while preventing ingredient repetition within the same day or across adjacent days.
+  - Regenerate on demand and save favorite plans locally.
+- **Personal Health Profile & Local File Persistence (`/profile`)**
+  - Automatic age-group classification (`0–5 tháng` to `≥75 tuổi`), labor-level & physiological-status rules, live BMI evaluation, and weight goal planning with timeframe-based calorie/macro adjustments.
+  - **Zero server-side user storage**: Export (`Lưu ra tệp .json`) and import (`Mở tệp dữ liệu`) the entire personal workspace (profile, familiar items, custom entries, and saved menus) as a local JSON file.
+
+---
+
+## Data Source
+
+Nutritional composition data for Vietnamese ingredients, dishes, and recommended daily intake tables were collected from the **National Institute of Nutrition (Viện Dinh Dưỡng Quốc Gia)**:
+
+- [Giá trị dinh dưỡng thực phẩm — Viện Dinh Dưỡng Quốc Gia](https://viendinhduong.vn/vi/cong-cu-va-tien-ich/gia-tri-dinh-duong-thuc-pham)
 
 ---
 
 ## Tech Stack
 
-- **Framework:** Next.js 15 (App Router, Route Handlers)
+- **Framework:** Next.js 15 (App Router, Server Components & Route Handlers)
 - **UI Library:** React 19 + TypeScript 5
-- **Data Visualization:** Chart.js + `react-chartjs-2`
-- **Styling:** Custom CSS design system (clean minimal pure-white aesthetic, Inter typography via `next/font`)
-- **Persistence:** Structured JSON datasets & local file-based REST API routes (`app/api/*`)
+- **Styling:** Custom CSS design system (Slate & Botanical Emerald theme, Inter typography via `next/font`)
+- **Persistence:** Official JSON datasets (`data/`) + client-side `localStorage` & `.json` file export/import for user data
 
 ---
 
@@ -37,30 +60,35 @@ A full-stack **Next.js (App Router) + React + TypeScript** web application for s
 ```text
 antot/
 ├── app/                      # Next.js App Router pages, layout & API routes
-│   ├── api/                  # REST API route handlers (profile, catalog, menus, upload)
+│   ├── api/                  # REST API route handlers (base data, dev_db, upload)
 │   ├── catalog/              # Food, ingredient & meal catalog page
-│   ├── menu/                 # Daily & weekly menu planner page
-│   ├── profile/              # Personal profile & recommended needs page
+│   ├── menu/                 # Daily, weekly & monthly menu planner page
+│   ├── profile/              # Personal profile, needs & local file backup page
 │   ├── globals.css           # Global theme tokens & responsive styles
-│   ├── layout.tsx            # Root layout (Navbar, ToastProvider, Inter font)
-│   └── page.tsx              # Home dashboard
+│   ├── layout.tsx            # Root layout (Navbar, UserDataProvider, ToastProvider)
+│   └── page.tsx              # Redirects to /catalog
 ├── components/               # Modular React components
-│   ├── catalog/              # Catalog view, NutritionChart & CRUD modals
-│   ├── layout/               # Navigation bar
-│   ├── menu/                 # Menu planner & macro evaluation UI
-│   ├── profile/              # Profile form & daily needs table
+│   ├── catalog/              # CatalogClient, CategoryPickerDropdown & CRUD modals
+│   ├── layout/               # Single-lane Navbar & TopBarContext
+│   ├── menu/                 # MenuPlannerClient (day/week/month views)
+│   ├── profile/              # ProfileClient & daily needs table
+│   ├── providers/            # UserDataProvider (client-side workspace state)
 │   └── ui/                   # Reusable Modal & ToastProvider
-├── data/                     # Base Vietnamese nutrition datasets & user data store
+├── data/                     # Base Vietnamese nutrition datasets
 │   ├── dish.json             # Prepared Vietnamese dishes dataset
 │   ├── ingredient.json       # Raw ingredients dataset
-│   ├── needs.json            # Recommended daily nutritional needs by demographic
-│   └── user_data/            # User profiles, custom items, meals & menus
-├── lib/                      # Shared domain logic, types & API helpers
+│   └── needs.json            # Recommended daily nutritional needs by demographic
+├── lib/                      # Shared domain logic, types & helpers
 │   ├── api.ts                # Typed frontend API client
-│   ├── nutrition.ts          # Pure BMI, age-group, goal & macro calculation engine
-│   ├── storage.ts            # Server-side JSON storage utilities
-│   └── types.ts              # Shared TypeScript interfaces
+│   ├── demoProfile.ts        # Default anonymized demo profile & timeframe helpers
+│   ├── menuGenerator.ts      # Probabilistic anti-repeat menu generation & optimizer
+│   ├── nutrition.ts          # BMI, age-group, goal & macro calculation engine
+│   ├── storage.ts            # Server-side JSON storage & dev-mode guard
+│   ├── types.ts              # Shared TypeScript interfaces
+│   └── userStore.ts          # Client-side localStorage & JSON file export/import
 ├── public/                   # Static assets
+│   ├── category_img/         # Category thumbnails
+│   ├── demo/                 # README preview screenshots
 │   ├── dish_img/             # Dish photography
 │   └── ingredient_img/       # Ingredient imagery
 ├── CONTRIBUTING.md
@@ -103,21 +131,6 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run start`     | Start the production server                   |
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
 | `npm run lint`      | Run ESLint across the codebase                |
-
----
-
-## API Overview
-
-All backend endpoints are implemented as Next.js Route Handlers under `app/api/`:
-
-- `GET / POST /api/profile` — Read and save user health profile & goals
-- `GET /api/needs` — Recommended daily nutritional needs dataset
-- `GET /api/ingredients`, `GET / POST /api/custom_ingredients` — Base & custom ingredients
-- `GET /api/dishes`, `GET / POST /api/custom_dishes` — Base & custom dishes
-- `GET / POST /api/meals` — Custom meals
-- `GET / POST /api/day_menus`, `GET / POST /api/week_menus` — Daily & weekly meal plans
-- `GET / POST /api/categories` — Category management with cascading rename/delete
-- `POST /api/upload`, `POST /api/update_item` — Image upload and item metadata updates
 
 ---
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { computeGoalSpeedFromTimeframe } from '@/lib/demoProfile';
 import {
   adjustNutrientRange,
   calculateAge,
@@ -28,27 +29,44 @@ export interface ProfileInitialData {
   needs: NutritionNeedsItem[];
 }
 
+function formatVNDate(iso?: string | null): string {
+  if (!iso) return '--/--/----';
+  const parts = iso.split('-');
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
 export default function ProfileClient({ initialData }: { initialData: ProfileInitialData }) {
   const { showToast } = useToast();
-  const { workspace, hydrated, setProfile, exportToFile, importFromFile, resetWorkspace } =
-    useUserData();
+  const {
+    workspace,
+    hydrated,
+    setProfile,
+    loadDemoProfile,
+    exportToFile,
+    importFromFile,
+    resetWorkspace,
+  } = useUserData();
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const [needsDatabase] = useState<NutritionNeedsItem[]>(initialData.needs);
   const [fullName, setFullName] = useState('');
   const [dob, setDob] = useState('');
   const [gender, setGender] = useState<Gender>('Nam');
-  const [laborLevel, setLaborLevel] = useState('N/A');
+  const [laborLevel, setLaborLevel] = useState('Trung bình');
   const [physStatus, setPhysStatus] = useState('N/A');
   const [pathology, setPathology] = useState('Không');
   const [athlete, setAthlete] = useState(false);
+  const [activityNote, setActivityNote] = useState('');
 
   const [measureDate, setMeasureDate] = useState('');
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
 
   const [activeGoal, setActiveGoal] = useState<GoalType>('Duy trì');
-  const [goalWeight, setGoalWeight] = useState('');
+  const [targetWeight, setTargetWeight] = useState('');
+  const [goalStartDate, setGoalStartDate] = useState('');
+  const [goalEndDate, setGoalEndDate] = useState('');
   const [goalSpeed, setGoalSpeed] = useState('');
 
   useEffect(() => {
@@ -58,20 +76,47 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
       setFullName(p.name || '');
       setDob(p.dob || '');
       setGender(p.gender || 'Nam');
-      setLaborLevel(p.labor_level || 'N/A');
+      setLaborLevel(p.labor_level || 'Trung bình');
       setPhysStatus(p.physiological_condition || 'N/A');
       setPathology(p.pathology || 'Không');
       setAthlete(Boolean(p.athlete));
+      setActivityNote(p.activity_note || '');
       setMeasureDate(p.measure_date || getTodayISO());
       setHeight(p.height ? String(p.height) : '');
       setWeight(p.weight ? String(p.weight) : '');
       setActiveGoal(p.goal || 'Duy trì');
-      setGoalWeight(p.goal_weight != null ? String(p.goal_weight) : '');
+      setGoalStartDate(p.goal_start_date || '');
+      setGoalEndDate(p.goal_end_date || '');
+      if (p.goal !== 'Duy trì' && p.weight && p.goal_weight != null) {
+        const tgt =
+          p.goal === 'Tăng cân' ? p.weight + p.goal_weight : Math.max(1, p.weight - p.goal_weight);
+        setTargetWeight(Number(tgt.toFixed(1)).toString());
+      } else {
+        setTargetWeight('');
+      }
       setGoalSpeed(p.goal_speed != null ? String(p.goal_speed) : '');
     } else {
       setMeasureDate(getTodayISO());
     }
   }, [hydrated, workspace.profile]);
+
+  const currentWeightNum = parseFloat(weight) || 0;
+  const targetWeightNum = parseFloat(targetWeight) || 0;
+  const goalWeightDelta = useMemo(() => {
+    if (activeGoal === 'Duy trì' || !currentWeightNum || !targetWeightNum) return 0;
+    return Number(Math.abs(targetWeightNum - currentWeightNum).toFixed(1));
+  }, [activeGoal, currentWeightNum, targetWeightNum]);
+
+  const timeframeInfo = useMemo(
+    () => computeGoalSpeedFromTimeframe(goalWeightDelta, goalStartDate, goalEndDate),
+    [goalWeightDelta, goalStartDate, goalEndDate]
+  );
+
+  const effectiveGoalSpeed = useMemo(() => {
+    if (activeGoal === 'Duy trì') return 0;
+    if (timeframeInfo) return timeframeInfo.speedPerWeek;
+    return parseFloat(goalSpeed) || 0;
+  }, [activeGoal, timeframeInfo, goalSpeed]);
 
   const ageInfo = useMemo(() => calculateAge(dob), [dob]);
   const ageGroup = useMemo(
@@ -101,10 +146,11 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
     [height, weight]
   );
 
-  const estimatedDate = useMemo(
-    () => estimateGoalDate(activeGoal, parseFloat(goalWeight), parseFloat(goalSpeed)),
-    [activeGoal, goalWeight, goalSpeed]
-  );
+  const estimatedDate = useMemo(() => {
+    if (activeGoal === 'Duy trì') return '--/--/----';
+    if (goalEndDate) return formatVNDate(goalEndDate);
+    return estimateGoalDate(activeGoal, goalWeightDelta, effectiveGoalSpeed);
+  }, [activeGoal, goalEndDate, goalWeightDelta, effectiveGoalSpeed]);
 
   const matchedNeeds = useMemo(
     () =>
@@ -121,14 +167,18 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
   );
 
   const goalDiffs = useMemo(
-    () => calculateGoalDiffs(activeGoal, parseFloat(goalSpeed) || 0),
-    [activeGoal, goalSpeed]
+    () => calculateGoalDiffs(activeGoal, effectiveGoalSpeed),
+    [activeGoal, effectiveGoalSpeed]
   );
 
   const handleGoalChange = (goal: GoalType) => {
     setActiveGoal(goal);
     if (goal !== 'Duy trì') {
-      if (!goalWeight) setGoalWeight('5.0');
+      if (!targetWeight && currentWeightNum > 0) {
+        const defTarget =
+          goal === 'Tăng cân' ? currentWeightNum + 5 : Math.max(30, currentWeightNum - 5);
+        setTargetWeight(defTarget.toFixed(1));
+      }
       if (!goalSpeed) setGoalSpeed('0.5');
     }
   };
@@ -143,12 +193,15 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
       physiological_condition: effectivePhys,
       pathology,
       athlete,
+      activity_note: activityNote,
       measure_date: measureDate,
       height: parseInt(height, 10),
       weight: parseFloat(weight),
       goal: activeGoal,
-      goal_weight: activeGoal !== 'Duy trì' ? parseFloat(goalWeight) || null : null,
-      goal_speed: activeGoal !== 'Duy trì' ? parseFloat(goalSpeed) || null : null,
+      goal_weight: activeGoal !== 'Duy trì' ? goalWeightDelta || null : null,
+      goal_speed: activeGoal !== 'Duy trì' ? effectiveGoalSpeed || null : null,
+      goal_start_date: activeGoal !== 'Duy trì' ? goalStartDate || null : null,
+      goal_end_date: activeGoal !== 'Duy trì' ? goalEndDate || null : null,
     };
 
     setProfile(profileData);
@@ -170,7 +223,11 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
   };
 
   const handleReset = () => {
-    if (!confirm('Xóa toàn bộ dữ liệu cá nhân (hồ sơ, món tự tạo, bữa ăn, thực đơn) trên trình duyệt này?')) {
+    if (
+      !confirm(
+        'Xóa toàn bộ dữ liệu cá nhân (hồ sơ, nguyên liệu quen thuộc, thực đơn đã lưu) trên trình duyệt này?'
+      )
+    ) {
       return;
     }
     resetWorkspace();
@@ -181,10 +238,13 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
     setPhysStatus('N/A');
     setPathology('Không');
     setAthlete(false);
+    setActivityNote('');
     setHeight('');
     setWeight('');
     setActiveGoal('Duy trì');
-    setGoalWeight('');
+    setTargetWeight('');
+    setGoalStartDate('');
+    setGoalEndDate('');
     setGoalSpeed('');
     showToast('Đã đặt lại dữ liệu cục bộ.');
   };
@@ -219,12 +279,22 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
         <div className="user-data-info">
           <strong>Dữ liệu cá nhân lưu cục bộ (không gửi lên máy chủ)</strong>
           <span>
-            {customCount} mục tự tạo · {overrideCount} chỉnh sửa cá nhân · {workspace.meals.length}{' '}
-            bữa ăn · {workspace.dayMenus.length} thực đơn ngày · {workspace.weekMenus.length} thực
-            đơn tuần
+            ★ {workspace.familiarIngredientIds.length} nguyên liệu quen thuộc ·{' '}
+            {workspace.savedMenus.length} thực đơn đã lưu · {customCount} mục tự tạo ·{' '}
+            {overrideCount} chỉnh sửa cá nhân
           </span>
         </div>
         <div className="user-data-actions">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              loadDemoProfile();
+              showToast('Đã khôi phục hồ sơ mẫu!');
+            }}
+          >
+            Hồ sơ mẫu
+          </button>
           <button
             type="button"
             className="btn"
@@ -358,6 +428,20 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
               </div>
             </div>
 
+            <div className="form-group">
+              <label className="form-label" htmlFor="activity-note">
+                Mô tả hoạt động hàng ngày
+              </label>
+              <input
+                type="text"
+                id="activity-note"
+                className="form-control"
+                placeholder="VD: Đi bộ, việc nhà, học tập và làm việc văn phòng..."
+                value={activityNote}
+                onChange={(e) => setActivityNote(e.target.value)}
+              />
+            </div>
+
             <div className="form-row">
               <div className="form-group">
                 <label className="form-label" htmlFor="pathology">
@@ -393,7 +477,7 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
               </div>
             </div>
 
-            <h2 className="section-title" style={{ marginTop: 36 }}>
+            <h2 className="section-title" style={{ marginTop: 32 }}>
               2. Thể trạng hiện tại
             </h2>
 
@@ -438,7 +522,7 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
                   step="0.1"
                   min={1}
                   max={300}
-                  placeholder="60.5"
+                  placeholder="58.0"
                   value={weight}
                   onChange={(e) => setWeight(e.target.value)}
                   required
@@ -464,8 +548,8 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
               </div>
             )}
 
-            <h2 className="section-title" style={{ marginTop: 36 }}>
-              3. Mục tiêu
+            <h2 className="section-title" style={{ marginTop: 32 }}>
+              3. Mục tiêu &amp; Lộ trình
             </h2>
             <div className="form-group">
               <label className="form-label">Chọn mục tiêu</label>
@@ -487,18 +571,18 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
               <div className="goal-inputs">
                 <div className="form-row">
                   <div className="form-group">
-                    <label className="form-label" htmlFor="goal-weight">
-                      {activeGoal === 'Tăng cân' ? 'Số kg cần tăng (kg)' : 'Số kg cần giảm (kg)'}
+                    <label className="form-label" htmlFor="target-weight">
+                      Cân nặng mục tiêu (kg)
                     </label>
                     <input
                       type="number"
-                      id="goal-weight"
+                      id="target-weight"
                       className="form-control"
                       step="0.1"
-                      min="0.1"
-                      placeholder="5.0"
-                      value={goalWeight}
-                      onChange={(e) => setGoalWeight(e.target.value)}
+                      min="1"
+                      placeholder="55.0"
+                      value={targetWeight}
+                      onChange={(e) => setTargetWeight(e.target.value)}
                     />
                   </div>
                   <div className="form-group">
@@ -509,26 +593,69 @@ export default function ProfileClient({ initialData }: { initialData: ProfileIni
                       type="number"
                       id="goal-speed"
                       className="form-control"
-                      step="0.05"
+                      step="0.01"
                       min="0.05"
-                      max="2.0"
-                      placeholder="0.5"
-                      value={goalSpeed}
+                      max="2.5"
+                      placeholder="1.01"
+                      value={timeframeInfo ? String(timeframeInfo.speedPerWeek) : goalSpeed}
+                      disabled={Boolean(timeframeInfo)}
                       onChange={(e) => setGoalSpeed(e.target.value)}
                     />
                   </div>
                 </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="goal-start-date">
+                      Ngày bắt đầu
+                    </label>
+                    <input
+                      type="date"
+                      id="goal-start-date"
+                      className="form-control"
+                      value={goalStartDate}
+                      onChange={(e) => setGoalStartDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="goal-end-date">
+                      Ngày mục tiêu
+                    </label>
+                    <input
+                      type="date"
+                      id="goal-end-date"
+                      className="form-control"
+                      value={goalEndDate}
+                      onChange={(e) => setGoalEndDate(e.target.value)}
+                    />
+                  </div>
+                </div>
+
                 <div className="goal-date-est">
-                  Ước tính đạt mục tiêu: <span>{estimatedDate}</span>
+                  {activeGoal === 'Tăng cân' ? 'Tăng' : 'Giảm'}{' '}
+                  <span>{goalWeightDelta.toFixed(1)} kg</span>
+                  {timeframeInfo ? (
+                    <>
+                      {' '}
+                      trong <span>{timeframeInfo.days} ngày</span> (≈{' '}
+                      <span>{timeframeInfo.speedPerWeek} kg/tuần</span>) · Đạt mục tiêu:{' '}
+                      <span>{estimatedDate}</span>
+                    </>
+                  ) : (
+                    <>
+                      {' '}
+                      · Ước tính đạt mục tiêu: <span>{estimatedDate}</span>
+                    </>
+                  )}
                 </div>
               </div>
             )}
 
-            <div style={{ marginTop: 30 }}>
+            <div style={{ marginTop: 28 }}>
               <button
                 type="submit"
                 className="btn btn-primary"
-                style={{ width: '100%', padding: 14 }}
+                style={{ width: '100%', padding: 13 }}
               >
                 LƯU HỒ SƠ &amp; CẬP NHẬT DINH DƯỠNG
               </button>

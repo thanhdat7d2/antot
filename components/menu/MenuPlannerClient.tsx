@@ -1,703 +1,729 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { getProfileTargetMacros, parseNutrient } from '@/lib/nutrition';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { generateProbabilisticMenu } from '@/lib/menuGenerator';
+import { getProfileTargetMacros, normalizeImagePath } from '@/lib/nutrition';
 import type {
-  DayMenu,
   DishItem,
-  MealItem,
+  GeneratedDayPlan,
+  IngredientItem,
+  MacroTargets,
+  MenuPeriod,
   NutritionNeedsItem,
-  WeekMenu,
-  WeekMenuDays,
+  SavedGeneratedMenu,
 } from '@/lib/types';
 import { useTopBar } from '@/components/layout/TopBarContext';
 import { useUserData } from '@/components/providers/UserDataProvider';
 import { useToast } from '@/components/ui/ToastProvider';
-import Modal from '@/components/ui/Modal';
 
 const MENU_TABS = [
   { id: 'day', label: 'Thực đơn ngày' },
   { id: 'week', label: 'Thực đơn tuần' },
+  { id: 'month', label: 'Thực đơn tháng' },
 ];
 
-interface SelectedDayMeal {
-  id: string;
-  name: string;
-  time_of_day: string;
-  energy: number;
-  protein: number;
-  fat: number;
-  carb: number;
-  dishes: { id: string | number; amount_g: number }[];
-}
-
-const WEEK_DAY_LABELS: { key: keyof WeekMenuDays; label: string }[] = [
-  { key: 'mon', label: 'Thứ Hai' },
-  { key: 'tue', label: 'Thứ Ba' },
-  { key: 'wed', label: 'Thứ Tư' },
-  { key: 'thu', label: 'Thứ Năm' },
-  { key: 'fri', label: 'Thứ Sáu' },
-  { key: 'sat', label: 'Thứ Bảy' },
-  { key: 'sun', label: 'Chủ Nhật' },
-];
-
-const EMPTY_WEEK_DAYS: WeekMenuDays = {
-  mon: '',
-  tue: '',
-  wed: '',
-  thu: '',
-  fri: '',
-  sat: '',
-  sun: '',
+const SLOT_META: Record<
+  'Sáng' | 'Trưa' | 'Xế' | 'Tối',
+  { title: string; subtitle: string; badgeClass: string }
+> = {
+  Sáng: { title: 'Bữa Sáng', subtitle: '07:00 – 08:30', badgeClass: 'slot-morning' },
+  Trưa: { title: 'Bữa Trưa', subtitle: '11:30 – 13:00', badgeClass: 'slot-noon' },
+  Xế: { title: 'Bữa Xế', subtitle: '15:30 – 16:30', badgeClass: 'slot-snack' },
+  Tối: { title: 'Bữa Tối', subtitle: '18:30 – 20:00', badgeClass: 'slot-evening' },
 };
 
-function getBarVariant(pct: number): string {
-  if (pct < 85) return 'warning';
-  if (pct <= 115) return 'success';
+const PERIOD_LABEL: Record<MenuPeriod, string> = {
+  day: 'Ngày',
+  week: 'Tuần (7 ngày)',
+  month: 'Tháng (30 ngày)',
+};
+
+function formatShortDate(iso?: string): string {
+  if (!iso) return '';
+  const parts = iso.split('-');
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}`;
+}
+
+function formatFullDate(iso?: string | null): string {
+  if (!iso) return '';
+  const parts = iso.split('-');
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function getComplianceState(actual: number, target: number): 'success' | 'warning' | 'danger' {
+  if (target <= 0) return 'warning';
+  const pct = (actual / target) * 100;
+  if (pct >= 90 && pct <= 112) return 'success';
+  if (pct < 90) return 'warning';
   return 'danger';
 }
 
 export interface MenuInitialData {
   needs: NutritionNeedsItem[];
+  baseIngredients: IngredientItem[];
   baseDishes: DishItem[];
 }
 
 export default function MenuPlannerClient({ initialData }: { initialData: MenuInitialData }) {
   const { showToast } = useToast();
   const { setConfig } = useTopBar();
-  const { workspace, setDayMenus, setWeekMenus } = useUserData();
+  const { workspace, hydrated, saveGeneratedMenu, deleteSavedMenu } = useUserData();
 
-  const [activeTab, setActiveTab] = useState<'day' | 'week'>('day');
+  const [period, setPeriod] = useState<MenuPeriod>('day');
+  const [plansByPeriod, setPlansByPeriod] = useState<Record<MenuPeriod, GeneratedDayPlan[]>>({
+    day: [],
+    week: [],
+    month: [],
+  });
+  const [selectedDayIndex, setSelectedDayIndex] = useState(0);
+  const [saveName, setSaveName] = useState('');
+  const [showSavedDrawer, setShowSavedDrawer] = useState(false);
+
+  const activeProfile = workspace.profile;
+  const needsDatabase = initialData.needs;
 
   useEffect(() => {
     setConfig({
       tabs: MENU_TABS,
-      activeTab,
-      onSelect: (id) => setActiveTab(id as 'day' | 'week'),
+      activeTab: period,
+      onSelect: (id) => {
+        setPeriod(id as MenuPeriod);
+        setSelectedDayIndex(0);
+      },
     });
     return () => setConfig(null);
-  }, [activeTab, setConfig]);
+  }, [period, setConfig]);
 
-  const meals = workspace.meals;
-  const dayMenus = workspace.dayMenus;
-  const weekMenus = workspace.weekMenus;
-  const activeProfile = workspace.profile;
-  const needsDatabase = initialData.needs;
-
-  const dishes = useMemo(() => {
-    const mergedBase = initialData.baseDishes.map((d) => {
-      const ov = workspace.dishOverrides[String(d.id)];
-      return ov ? { ...d, ...ov } : d;
+  // All available ingredients (official + overrides + custom), filtered strictly to profile's familiar set
+  const familiarIngredients = useMemo(() => {
+    const mergedBase = initialData.baseIngredients.map((i) => {
+      const ov = workspace.ingredientOverrides[String(i.id)];
+      return ov ? { ...i, ...ov } : i;
     });
-    return [...workspace.customDishes, ...mergedBase];
-  }, [initialData.baseDishes, workspace.dishOverrides, workspace.customDishes]);
+    const all = [...workspace.customIngredients, ...mergedBase];
+    const famSet = new Set(workspace.familiarIngredientIds.map(String));
+    return all.filter((item) => famSet.has(String(item.id)));
+  }, [
+    initialData.baseIngredients,
+    workspace.ingredientOverrides,
+    workspace.customIngredients,
+    workspace.familiarIngredientIds,
+  ]);
 
-  // Day form state
-  const [selectedDayMenuId, setSelectedDayMenuId] = useState('');
-  const [dayMenuName, setDayMenuName] = useState('');
-  const [selectedDayMeals, setSelectedDayMeals] = useState<SelectedDayMeal[]>([]);
-  const [mealSelectorOpen, setMealSelectorOpen] = useState(false);
-
-  // Week form state
-  const [selectedWeekMenuId, setSelectedWeekMenuId] = useState('');
-  const [weekMenuName, setWeekMenuName] = useState('');
-  const [weekDays, setWeekDays] = useState<WeekMenuDays>(EMPTY_WEEK_DAYS);
-
-  const targetNeeds = useMemo(() => {
+  const targetMacros = useMemo<MacroTargets | null>(() => {
     if (!activeProfile || !needsDatabase.length) return null;
     return getProfileTargetMacros(activeProfile, needsDatabase);
   }, [activeProfile, needsDatabase]);
 
-  const handleSelectDayMenu = (id: string) => {
-    setSelectedDayMenuId(id);
-    if (!id) {
-      setDayMenuName('');
-      setSelectedDayMeals([]);
-      return;
-    }
-    const found = dayMenus.find((dm) => dm.id === id);
-    if (!found) return;
-    setDayMenuName(found.name);
-    const reconstructed: SelectedDayMeal[] = [];
-    for (const dm of found.meals || []) {
-      const mealObj = meals.find((m) => m.id === dm.id);
-      if (mealObj) {
-        reconstructed.push({
-          id: mealObj.id,
-          name: mealObj.name,
-          time_of_day: dm.time_of_day || mealObj.time_of_day,
-          energy: parseNutrient(mealObj.energy),
-          protein: parseNutrient(mealObj['Chất đạm']),
-          fat: parseNutrient(mealObj['Chất béo (Fat)']),
-          carb: parseNutrient(mealObj['Chất bột đường']),
-          dishes: mealObj.dishes || [],
-        });
+  const handleGenerate = useCallback(
+    (targetPeriod: MenuPeriod, notify = true) => {
+      if (!targetMacros) {
+        if (notify) showToast('Vui lòng thiết lập hồ sơ cá nhân trước!', 'danger');
+        return;
       }
-    }
-    setSelectedDayMeals(reconstructed);
-  };
-
-  const handleAddMealToDay = (m: MealItem) => {
-    setSelectedDayMeals((prev) => [
-      ...prev,
-      {
-        id: m.id,
-        name: m.name,
-        time_of_day: m.time_of_day,
-        energy: parseNutrient(m.energy),
-        protein: parseNutrient(m['Chất đạm']),
-        fat: parseNutrient(m['Chất béo (Fat)']),
-        carb: parseNutrient(m['Chất bột đường']),
-        dishes: m.dishes || [],
-      },
-    ]);
-    setMealSelectorOpen(false);
-  };
-
-  const handleSaveDayMenu = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (selectedDayMeals.length === 0) {
-      showToast('Vui lòng thêm ít nhất 1 bữa ăn vào thực đơn ngày!', 'danger');
-      return;
-    }
-
-    const dayMenuData: DayMenu = {
-      id: selectedDayMenuId || `DAY-MENU-${Date.now()}`,
-      name: dayMenuName,
-      meals: selectedDayMeals.map((sm) => ({ id: sm.id, time_of_day: sm.time_of_day })),
-    };
-
-    const updatedList = selectedDayMenuId
-      ? dayMenus.map((dm) => (dm.id === selectedDayMenuId ? dayMenuData : dm))
-      : [...dayMenus, dayMenuData];
-
-    setDayMenus(updatedList);
-    setSelectedDayMenuId(dayMenuData.id);
-    showToast('Đã lưu thực đơn ngày vào dữ liệu cá nhân!');
-  };
-
-  const handleDeleteDayMenu = () => {
-    if (!selectedDayMenuId || !confirm('Bạn có chắc chắn muốn xóa thực đơn ngày này không?')) {
-      return;
-    }
-    const updated = dayMenus.filter((dm) => dm.id !== selectedDayMenuId);
-    setDayMenus(updated);
-    setSelectedDayMenuId('');
-    setDayMenuName('');
-    setSelectedDayMeals([]);
-    showToast('Đã xóa thực đơn ngày!');
-  };
-
-  const handleSelectWeekMenu = (id: string) => {
-    setSelectedWeekMenuId(id);
-    if (!id) {
-      setWeekMenuName('');
-      setWeekDays(EMPTY_WEEK_DAYS);
-      return;
-    }
-    const found = weekMenus.find((wm) => wm.id === id);
-    if (!found) return;
-    setWeekMenuName(found.name);
-    setWeekDays({ ...EMPTY_WEEK_DAYS, ...found.days });
-  };
-
-  const handleSaveWeekMenu = (e: React.FormEvent) => {
-    e.preventDefault();
-    const weekMenuData: WeekMenu = {
-      id: selectedWeekMenuId || `WEEK-MENU-${Date.now()}`,
-      name: weekMenuName,
-      days: weekDays,
-    };
-
-    const updatedList = selectedWeekMenuId
-      ? weekMenus.map((wm) => (wm.id === selectedWeekMenuId ? weekMenuData : wm))
-      : [...weekMenus, weekMenuData];
-
-    setWeekMenus(updatedList);
-    setSelectedWeekMenuId(weekMenuData.id);
-    showToast('Đã lưu thực đơn tuần vào dữ liệu cá nhân!');
-  };
-
-  const handleDeleteWeekMenu = () => {
-    if (!selectedWeekMenuId || !confirm('Bạn có chắc chắn muốn xóa thực đơn tuần này không?')) {
-      return;
-    }
-    const updated = weekMenus.filter((wm) => wm.id !== selectedWeekMenuId);
-    setWeekMenus(updated);
-    setSelectedWeekMenuId('');
-    setWeekMenuName('');
-    setWeekDays(EMPTY_WEEK_DAYS);
-    showToast('Đã xóa thực đơn tuần!');
-  };
-
-  // Compute analysis totals & breakdown
-  const analysis = useMemo(() => {
-    let sumEnergy = 0;
-    let sumProtein = 0;
-    let sumFat = 0;
-    let sumCarb = 0;
-
-    if (activeTab === 'day') {
-      for (const meal of selectedDayMeals) {
-        sumEnergy += meal.energy;
-        sumProtein += meal.protein;
-        sumFat += meal.fat;
-        sumCarb += meal.carb;
+      if (familiarIngredients.length === 0) {
+        if (notify) {
+          showToast(
+            'Hồ sơ chưa có nguyên liệu quen thuộc nào. Hãy đánh dấu ★ trong Danh mục!',
+            'danger'
+          );
+        }
+        return;
       }
+
+      const generated = generateProbabilisticMenu({
+        familiarIngredients,
+        targetMacros,
+        period: targetPeriod,
+        startDateISO: activeProfile?.goal_start_date || activeProfile?.measure_date,
+      });
+
+      setPlansByPeriod((prev) => ({ ...prev, [targetPeriod]: generated }));
+      setSelectedDayIndex(0);
+
+      if (notify) {
+        showToast(`Đã tạo thực đơn ${PERIOD_LABEL[targetPeriod].toLowerCase()} mới!`);
+      }
+    },
+    [targetMacros, familiarIngredients, activeProfile, showToast]
+  );
+
+  // Auto-generate on first render of each period so UI is immediately rich & interactive
+  useEffect(() => {
+    if (!hydrated || !targetMacros || familiarIngredients.length === 0) return;
+    if (plansByPeriod[period].length === 0) {
+      handleGenerate(period, false);
+    }
+  }, [hydrated, period, plansByPeriod, targetMacros, familiarIngredients.length, handleGenerate]);
+
+  const currentDays = plansByPeriod[period];
+  const inspectedDay = currentDays[selectedDayIndex] ?? currentDays[0] ?? null;
+
+  // Compute daily average macros across current period + variety metrics
+  const periodStats = useMemo(() => {
+    if (currentDays.length === 0) {
       return {
-        energy: sumEnergy,
-        protein: sumProtein,
-        fat: sumFat,
-        carb: sumCarb,
-        weekBreakdown: [] as { label: string; name: string; energy: number }[],
+        avg: { energy: 0, protein: 0, fat: 0, carb: 0 },
+        uniqueIngredients: 0,
+        adjacentRepeats: 0,
       };
     }
 
-    let totalDaysCount = 0;
-    const weekBreakdown: { label: string; name: string; energy: number }[] = [];
+    const sum = currentDays.reduce(
+      (acc, d) => ({
+        energy: acc.energy + d.totals.energy,
+        protein: acc.protein + d.totals.protein,
+        fat: acc.fat + d.totals.fat,
+        carb: acc.carb + d.totals.carb,
+      }),
+      { energy: 0, protein: 0, fat: 0, carb: 0 }
+    );
+    const n = currentDays.length;
 
-    for (const { key, label } of WEEK_DAY_LABELS) {
-      const dayMenuId = weekDays[key];
-      if (!dayMenuId) continue;
-      const dMenu = dayMenus.find((dm) => dm.id === dayMenuId);
-      if (!dMenu) continue;
+    const uniqueIds = new Set<string>();
+    let adjacentRepeats = 0;
+    let prevDaySet = new Set<string>();
 
-      totalDaysCount++;
-      let dayEnergy = 0;
-      let dayProtein = 0;
-      let dayFat = 0;
-      let dayCarb = 0;
-
-      for (const dmMeal of dMenu.meals || []) {
-        const mealObj = meals.find((m) => m.id === dmMeal.id);
-        if (mealObj) {
-          dayEnergy += parseNutrient(mealObj.energy);
-          dayProtein += parseNutrient(mealObj['Chất đạm']);
-          dayFat += parseNutrient(mealObj['Chất béo (Fat)']);
-          dayCarb += parseNutrient(mealObj['Chất bột đường']);
+    for (const d of currentDays) {
+      const todaySet = new Set<string>();
+      for (const s of d.slots) {
+        for (const item of s.items) {
+          uniqueIds.add(item.id);
+          todaySet.add(item.id);
         }
       }
-
-      sumEnergy += dayEnergy;
-      sumProtein += dayProtein;
-      sumFat += dayFat;
-      sumCarb += dayCarb;
-      weekBreakdown.push({ label, name: dMenu.name, energy: dayEnergy });
+      if (prevDaySet.size > 0) {
+        for (const id of todaySet) {
+          // Ignore single shared cooking oil
+          if (prevDaySet.has(id) && id !== '6023') adjacentRepeats++;
+        }
+      }
+      prevDaySet = todaySet;
     }
 
-    if (totalDaysCount > 0) {
-      sumEnergy /= 7;
-      sumProtein /= 7;
-      sumFat /= 7;
-      sumCarb /= 7;
-    }
+    return {
+      avg: {
+        energy: sum.energy / n,
+        protein: sum.protein / n,
+        fat: sum.fat / n,
+        carb: sum.carb / n,
+      },
+      uniqueIngredients: uniqueIds.size,
+      adjacentRepeats,
+    };
+  }, [currentDays]);
 
-    return { energy: sumEnergy, protein: sumProtein, fat: sumFat, carb: sumCarb, weekBreakdown };
-  }, [activeTab, selectedDayMeals, weekDays, dayMenus, meals]);
+  // Display macros: for Day view it's that day; for Week/Month it's the period daily average
+  const displayMacros = period === 'day' && inspectedDay ? inspectedDay.totals : periodStats.avg;
 
-  const macroRows = useMemo(() => {
-    if (!targetNeeds) return [];
-    const items = [
-      { label: 'Năng lượng (Calories)', val: analysis.energy, target: targetNeeds.energy, unit: 'kcal' },
-      { label: 'Chất đạm (Protein)', val: analysis.protein, target: targetNeeds.protein, unit: 'g' },
-      { label: 'Chất béo (Fat)', val: analysis.fat, target: targetNeeds.fat, unit: 'g' },
-      { label: 'Chất bột đường (Carb)', val: analysis.carb, target: targetNeeds.carb, unit: 'g' },
+  const macroCards = useMemo(() => {
+    if (!targetMacros) return [];
+    const defs = [
+      {
+        key: 'energy',
+        label: 'Năng lượng',
+        val: displayMacros.energy,
+        target: targetMacros.energy,
+        unit: 'kcal',
+        accent: '#059669',
+      },
+      {
+        key: 'protein',
+        label: 'Chất đạm',
+        val: displayMacros.protein,
+        target: targetMacros.protein,
+        unit: 'g',
+        accent: '#2563eb',
+      },
+      {
+        key: 'fat',
+        label: 'Chất béo',
+        val: displayMacros.fat,
+        target: targetMacros.fat,
+        unit: 'g',
+        accent: '#d97706',
+      },
+      {
+        key: 'carb',
+        label: 'Tinh bột',
+        val: displayMacros.carb,
+        target: targetMacros.carb,
+        unit: 'g',
+        accent: '#7c3aed',
+      },
     ];
-    return items.map((item) => {
-      const pct = item.target > 0 ? (item.val / item.target) * 100 : 0;
-      return { ...item, pct, variant: getBarVariant(pct) };
+
+    return defs.map((d) => {
+      const pct = d.target > 0 ? Math.round((d.val / d.target) * 100) : 0;
+      return {
+        ...d,
+        pct,
+        state: getComplianceState(d.val, d.target),
+      };
     });
-  }, [analysis, targetNeeds]);
+  }, [displayMacros, targetMacros]);
 
-  const assessmentLines = useMemo(() => {
-    if (!targetNeeds || analysis.energy === 0) return [];
-    const lines: string[] = [];
-    const pctE = targetNeeds.energy > 0 ? (analysis.energy / targetNeeds.energy) * 100 : 0;
+  const macroEnergyRatios = useMemo(() => {
+    const pKcal = displayMacros.protein * 4;
+    const fKcal = displayMacros.fat * 9;
+    const cKcal = displayMacros.carb * 4;
+    const total = pKcal + fKcal + cKcal;
+    if (total <= 0) return { p: 0, f: 0, c: 0 };
+    const p = Math.round((pKcal / total) * 100);
+    const f = Math.round((fKcal / total) * 100);
+    const c = Math.max(0, 100 - p - f);
+    return { p, f, c };
+  }, [displayMacros]);
 
-    if (pctE < 85) {
-      lines.push(
-        '⚠️ Năng lượng (Calorie) còn thiếu so với nhu cầu khuyến nghị. Bạn nên tăng khẩu phần ăn hoặc bổ sung các món giàu dinh dưỡng hơn.'
-      );
-    } else if (pctE > 115) {
-      lines.push(
-        '⚠️ Năng lượng (Calorie) đang vượt mức khuyến nghị. Bạn có thể giảm bớt khẩu phần ăn để kiểm soát thể trạng tốt hơn.'
-      );
-    } else {
-      lines.push('✅ Tổng năng lượng đạt mức cân đối xuất sắc!');
-    }
+  const savedMenusForPeriod = useMemo(
+    () => workspace.savedMenus.filter((m) => m.period === period),
+    [workspace.savedMenus, period]
+  );
 
-    const calcTotalKcal = analysis.protein * 4 + analysis.fat * 9 + analysis.carb * 4;
-    if (calcTotalKcal > 0) {
-      const pRatio = Math.round(((analysis.protein * 4) / calcTotalKcal) * 100);
-      const fRatio = Math.round(((analysis.fat * 9) / calcTotalKcal) * 100);
-      const cRatio = Math.round(((analysis.carb * 4) / calcTotalKcal) * 100);
+  const handleSaveCurrentMenu = () => {
+    if (!targetMacros || currentDays.length === 0) return;
+    const defaultTitle = `Thực đơn ${PERIOD_LABEL[period].toLowerCase()} · ${formatFullDate(
+      currentDays[0]?.dateISO
+    )}`;
+    const menu: SavedGeneratedMenu = {
+      id: `SAVED-${period.toUpperCase()}-${Date.now()}`,
+      name: saveName.trim() || defaultTitle,
+      period,
+      createdAt: new Date().toISOString(),
+      targetMacros,
+      days: currentDays,
+    };
+    saveGeneratedMenu(menu);
+    setSaveName('');
+    showToast(`Đã lưu "${menu.name}" vào hồ sơ cá nhân!`);
+  };
 
-      lines.push(`📊 Tỷ lệ năng lượng thực tế: Đạm ${pRatio}%, Béo ${fRatio}%, Carb ${cRatio}%.`);
-      let tip = '💡 Tỷ lệ khuyến nghị tiêu chuẩn là Đạm 12-20%, Béo 20-30%, Carb 50-65%. ';
-      if (pRatio < 12) tip += 'Bạn nên bổ sung thêm đạm (trứng, sữa, thịt cá). ';
-      if (fRatio > 30) tip += 'Nên giảm bớt chất béo bão hòa từ dầu mỡ động vật. ';
-      if (cRatio > 65) tip += 'Hãy hạn chế lượng tinh bột đường (cơm, bánh ngọt). ';
-      lines.push(tip);
-    }
-    return lines;
-  }, [analysis, targetNeeds]);
+  const handleLoadSavedMenu = (saved: SavedGeneratedMenu) => {
+    setPeriod(saved.period);
+    setPlansByPeriod((prev) => ({ ...prev, [saved.period]: saved.days }));
+    setSelectedDayIndex(0);
+    setShowSavedDrawer(false);
+    showToast(`Đã mở thực đơn "${saved.name}"`);
+  };
 
-  return (
-    <div className="container">
-      <div className="menu-layout">
-        {/* Left Side: Planner */}
-        <div className="planner-card">
-          {activeTab === 'day' ? (
-            <div>
-              <h2 className="section-title">Quản lý thực đơn ngày</h2>
-              <div className="form-group">
-                <label className="form-label" htmlFor="select-day-menu">
-                  Chọn thực đơn mẫu
-                </label>
-                <div style={{ display: 'flex', gap: 10 }}>
-                  <select
-                    id="select-day-menu"
-                    className="form-control"
-                    value={selectedDayMenuId}
-                    onChange={(e) => handleSelectDayMenu(e.target.value)}
-                  >
-                    <option value="">-- Tạo mới thực đơn ngày --</option>
-                    {dayMenus.map((dm) => (
-                      <option key={dm.id} value={dm.id}>
-                        {dm.name}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedDayMenuId && (
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      onClick={handleDeleteDayMenu}
-                    >
-                      Xóa
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <form onSubmit={handleSaveDayMenu} style={{ marginTop: 25 }}>
-                <div className="form-group">
-                  <label className="form-label" htmlFor="day-menu-name">
-                    Tên thực đơn ngày
-                  </label>
-                  <input
-                    type="text"
-                    id="day-menu-name"
-                    className="form-control"
-                    placeholder="Ngày Keto, Ngày Tăng Cơ..."
-                    value={dayMenuName}
-                    onChange={(e) => setDayMenuName(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Các bữa ăn trong ngày</label>
-                  <div className="builder-list">
-                    {selectedDayMeals.length === 0 ? (
-                      <div
-                        style={{
-                          textAlign: 'center',
-                          color: 'var(--text-secondary)',
-                          padding: 15,
-                          fontStyle: 'italic',
-                          fontSize: 13,
-                        }}
-                      >
-                        Chưa chọn bữa ăn nào cho ngày này.
-                      </div>
-                    ) : (
-                      selectedDayMeals.map((meal, idx) => (
-                        <div key={`${meal.id}-${idx}`} className="builder-row">
-                          <span className="builder-name" style={{ flex: 1.5 }}>
-                            {meal.name}
-                          </span>
-                          <select
-                            className="form-control"
-                            style={{ flex: 1, padding: 6, fontSize: 13 }}
-                            value={meal.time_of_day}
-                            onChange={(e) => {
-                              const nextVal = e.target.value;
-                              setSelectedDayMeals((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx ? { ...item, time_of_day: nextVal } : item
-                                )
-                              );
-                            }}
-                          >
-                            <option value="Sáng">Sáng</option>
-                            <option value="Trưa">Trưa</option>
-                            <option value="Chiều">Chiều</option>
-                            <option value="Tối">Tối</option>
-                            <option value="Xế">Xế</option>
-                          </select>
-                          <button
-                            type="button"
-                            className="builder-remove"
-                            onClick={() =>
-                              setSelectedDayMeals((prev) => prev.filter((_, i) => i !== idx))
-                            }
-                          >
-                            Xóa
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className="btn"
-                    style={{ width: '100%', marginTop: 10 }}
-                    onClick={() => setMealSelectorOpen(true)}
-                  >
-                    + THÊM BỮA ĂN VÀO THỰC ĐƠN
-                  </button>
-                </div>
-
-                <div style={{ marginTop: 30 }}>
-                  <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                    LƯU THỰC ĐƠN NGÀY
-                  </button>
-                </div>
-              </form>
-            </div>
-          ) : (
-            <div>
-              <h2 className="section-title">Quản lý thực đơn tuần</h2>
-              <div className="form-group">
-                <label className="form-label" htmlFor="select-week-menu">
-                  Chọn thực đơn tuần
-                </label>
-                <div style={{ display: 'flex', gap: 10 }}>
-                  <select
-                    id="select-week-menu"
-                    className="form-control"
-                    value={selectedWeekMenuId}
-                    onChange={(e) => handleSelectWeekMenu(e.target.value)}
-                  >
-                    <option value="">-- Tạo mới thực đơn tuần --</option>
-                    {weekMenus.map((wm) => (
-                      <option key={wm.id} value={wm.id}>
-                        {wm.name}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedWeekMenuId && (
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      onClick={handleDeleteWeekMenu}
-                    >
-                      Xóa
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <form onSubmit={handleSaveWeekMenu} style={{ marginTop: 25 }}>
-                <div className="form-group">
-                  <label className="form-label" htmlFor="week-menu-name">
-                    Tên thực đơn tuần
-                  </label>
-                  <input
-                    type="text"
-                    id="week-menu-name"
-                    className="form-control"
-                    placeholder="Tuần Giảm Mỡ 1, Tuần Dinh Dưỡng..."
-                    value={weekMenuName}
-                    onChange={(e) => setWeekMenuName(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="week-days-planner">
-                  {WEEK_DAY_LABELS.map(({ key, label }) => (
-                    <div key={key} className="day-select-row">
-                      <span className="day-label">{label}</span>
-                      <select
-                        className="form-control day-menu-select"
-                        value={weekDays[key]}
-                        onChange={(e) =>
-                          setWeekDays((prev) => ({ ...prev, [key]: e.target.value }))
-                        }
-                      >
-                        <option value="">-- Nghỉ / Không ăn --</option>
-                        {dayMenus.map((dm) => (
-                          <option key={dm.id} value={dm.id}>
-                            {dm.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ))}
-                </div>
-
-                <div style={{ marginTop: 30 }}>
-                  <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                    LƯU THỰC ĐƠN TUẦN
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-        </div>
-
-        {/* Right Side: Nutritional Analysis */}
-        <div className="analysis-card">
-          <h2 className="section-title">Phân tích dinh dưỡng &amp; Đánh giá</h2>
-
-          {!activeProfile ? (
-            <div className="alert alert-danger">
-              Vui lòng hoàn thiện hồ sơ mục tiêu dinh dưỡng trước để xem đánh giá chính xác.
-            </div>
-          ) : (
-            <div>
-              <div className="comparison-summary">
-                Đang đánh giá đối chiếu với mục tiêu dinh dưỡng của bạn
-                {activeTab === 'week' ? ' (trung bình ngày trong tuần).' : '.'}
-              </div>
-
-              <div className="macro-assessment">
-                {macroRows.map((row) => (
-                  <div key={row.label} className="macro-progress-group">
-                    <div className="macro-progress-header">
-                      <span>{row.label}</span>
-                      <strong>
-                        {row.val.toFixed(1)} / {row.target.toFixed(1)} {row.unit}
-                      </strong>
-                    </div>
-                    <div className="progress-bar-container">
-                      <div
-                        className={`progress-bar ${row.variant}`}
-                        style={{ width: `${Math.min(100, row.pct)}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="assessment-card-text">
-                <h4
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    marginBottom: 8,
-                  }}
-                >
-                  Nhận xét chuyên môn:
-                </h4>
-                {assessmentLines.length === 0 ? (
-                  <p>
-                    Hãy lên kế hoạch thực đơn bằng cách thêm món ăn hoặc chọn một thực đơn mẫu để
-                    xem phân tích chi tiết.
-                  </p>
-                ) : (
-                  assessmentLines.map((line, idx) => (
-                    <p key={idx} style={{ marginBottom: 6 }}>
-                      {line}
-                    </p>
-                  ))
-                )}
-              </div>
-
-              <div style={{ marginTop: 25 }}>
-                <h4 className="section-title" style={{ fontSize: 14 }}>
-                  {activeTab === 'day' ? 'Chi tiết món ăn trong ngày' : 'Tổng quan từng ngày trong tuần'}
-                </h4>
-
-                {activeTab === 'day'
-                  ? selectedDayMeals.map((meal, idx) => (
-                      <div key={`${meal.id}-${idx}`} className="breakdown-meal-block">
-                        <div className="breakdown-meal-header">
-                          <span>
-                            Bữa {meal.time_of_day}: {meal.name}
-                          </span>
-                          <span>{meal.energy.toFixed(1)} kcal</span>
-                        </div>
-                        <ul className="breakdown-meal-dishes">
-                          {meal.dishes.length === 0 ? (
-                            <li>Không có món ăn nào</li>
-                          ) : (
-                            meal.dishes.map((md, dIdx) => {
-                              const dishObj = dishes.find((d) => String(d.id) === String(md.id));
-                              return (
-                                <li key={`${md.id}-${dIdx}`}>
-                                  <span>{dishObj ? dishObj.name_vn : 'Món ăn'}</span>
-                                  <span>{md.amount_g}g</span>
-                                </li>
-                              );
-                            })
-                          )}
-                        </ul>
-                      </div>
-                    ))
-                  : analysis.weekBreakdown.map((item) => (
-                      <div key={item.label} className="breakdown-meal-block">
-                        <div className="breakdown-meal-header">
-                          <span>
-                            {item.label}: {item.name}
-                          </span>
-                          <span>{item.energy.toFixed(1)} kcal</span>
-                        </div>
-                      </div>
-                    ))}
-              </div>
-            </div>
-          )}
+  if (!activeProfile || !targetMacros) {
+    return (
+      <div className="container">
+        <div className="menu-empty-hero">
+          <h2>Chưa có hồ sơ dinh dưỡng</h2>
+          <p>
+            Hãy hoàn thiện thông tin cá nhân và mục tiêu cân nặng để hệ thống tự động thiết kế thực
+            đơn khoa học cho bạn.
+          </p>
+          <Link href="/profile" className="btn btn-primary">
+            Thiết lập hồ sơ ngay
+          </Link>
         </div>
       </div>
+    );
+  }
 
-      {/* Meal Selector Modal */}
-      <Modal
-        open={mealSelectorOpen}
-        title="Chọn bữa ăn để thêm"
-        onClose={() => setMealSelectorOpen(false)}
-        maxWidth={500}
-        zIndex={1100}
-      >
-        <div className="selector-list">
-          {meals.length === 0 ? (
-            <div
-              style={{
-                padding: 20,
-                textAlign: 'center',
-                color: 'var(--text-secondary)',
-                fontStyle: 'italic',
-              }}
+  const targetWeightNum =
+    activeProfile.goal === 'Tăng cân' && activeProfile.goal_weight
+      ? activeProfile.weight + activeProfile.goal_weight
+      : activeProfile.goal === 'Giảm cân' && activeProfile.goal_weight
+        ? Math.max(1, activeProfile.weight - activeProfile.goal_weight)
+        : activeProfile.weight;
+
+  return (
+    <div className="menu-page-shell">
+      {/* Top Hero / Control Header */}
+      <section className="menu-hero-card">
+        <div className="menu-hero-left">
+          <div className="menu-profile-chips">
+            <span className="menu-chip menu-chip-primary">{activeProfile.name}</span>
+            <span className="menu-chip menu-chip-emerald">
+              {activeProfile.goal}
+              {activeProfile.goal !== 'Duy trì'
+                ? ` · ${activeProfile.weight} → ${targetWeightNum.toFixed(1)} kg`
+                : ''}
+            </span>
+            {activeProfile.goal_start_date && activeProfile.goal_end_date && (
+              <span className="menu-chip">
+                {formatFullDate(activeProfile.goal_start_date)} –{' '}
+                {formatFullDate(activeProfile.goal_end_date)}
+              </span>
+            )}
+            <Link href="/catalog" className="menu-chip menu-chip-star">
+              ★ {familiarIngredients.length} nguyên liệu quen thuộc
+            </Link>
+          </div>
+          <h1 className="menu-hero-title">
+            {period === 'day'
+              ? 'Thực đơn ngày thông minh'
+              : period === 'week'
+                ? 'Kế hoạch thực đơn 7 ngày'
+                : 'Lộ trình thực đơn 30 ngày'}
+          </h1>
+          <p className="menu-hero-subtitle">
+            Sinh ngẫu nhiên có kiểm soát từ nguyên liệu quen thuộc · Tối ưu calo &amp; đa lượng ·
+            Chống trùng lặp trong ngày và ngày liền kề
+          </p>
+        </div>
+
+        <div className="menu-hero-actions">
+          <button
+            type="button"
+            className="btn btn-emerald-cta"
+            onClick={() => handleGenerate(period, true)}
+          >
+            ↻ Tạo thực đơn mới
+          </button>
+
+          <div className="menu-save-inline">
+            <input
+              type="text"
+              className="form-control menu-save-input"
+              placeholder="Tên thực đơn để lưu..."
+              value={saveName}
+              onChange={(e) => setSaveName(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleSaveCurrentMenu}
+              disabled={currentDays.length === 0}
             >
-              Chưa có bữa ăn nào được lưu. Vui lòng tạo bữa ăn trong tab Catalog trước!
-            </div>
+              Lưu
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className={`btn${showSavedDrawer ? ' btn-primary' : ''}`}
+            onClick={() => setShowSavedDrawer((prev) => !prev)}
+          >
+            Đã lưu ({savedMenusForPeriod.length})
+          </button>
+        </div>
+      </section>
+
+      {/* Saved Menus Drawer */}
+      {showSavedDrawer && (
+        <section className="saved-menus-drawer">
+          <div className="saved-menus-header">
+            <strong>Thực đơn {PERIOD_LABEL[period].toLowerCase()} đã lưu</strong>
+            <button
+              type="button"
+              className="btn"
+              style={{ padding: '4px 10px', fontSize: 12 }}
+              onClick={() => setShowSavedDrawer(false)}
+            >
+              Đóng
+            </button>
+          </div>
+          {savedMenusForPeriod.length === 0 ? (
+            <p className="saved-menus-empty">
+              Chưa có thực đơn nào được lưu cho chế độ này. Nhấn &ldquo;Lưu&rdquo; để giữ lại thực
+              đơn bạn ưng ý.
+            </p>
           ) : (
-            meals.map((m) => (
-              <div
-                key={m.id}
-                className="selector-row"
-                onClick={() => handleAddMealToDay(m)}
-              >
-                <div>
-                  <div className="selector-name">{m.name}</div>
-                  <div className="selector-cat">
-                    {m.time_of_day} - {parseNutrient(m.energy)} kcal
+            <div className="saved-menus-list">
+              {savedMenusForPeriod.map((sm) => (
+                <div key={sm.id} className="saved-menu-item">
+                  <div className="saved-menu-meta" onClick={() => handleLoadSavedMenu(sm)}>
+                    <strong>{sm.name}</strong>
+                    <span>
+                      {sm.days.length} ngày · TB{' '}
+                      {Math.round(
+                        sm.days.reduce((s, d) => s + d.totals.energy, 0) / Math.max(1, sm.days.length)
+                      )}{' '}
+                      kcal/ngày
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ padding: '5px 10px', fontSize: 12 }}
+                      onClick={() => handleLoadSavedMenu(sm)}
+                    >
+                      Mở
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      style={{ padding: '5px 10px', fontSize: 12 }}
+                      onClick={() => {
+                        deleteSavedMenu(sm.id);
+                        showToast('Đã xóa thực đơn đã lưu');
+                      }}
+                    >
+                      Xóa
+                    </button>
                   </div>
                 </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Macro Summary Dashboard */}
+      <section className="menu-macros-dashboard">
+        <div className="menu-macro-cards">
+          {macroCards.map((card) => (
+            <div key={card.key} className="menu-macro-card">
+              <div className="menu-macro-card-top">
+                <span className="menu-macro-label">
+                  {card.label}
+                  {period !== 'day' ? ' (TB/ngày)' : ''}
+                </span>
+                <span className={`menu-pct-badge ${card.state}`}>{card.pct}%</span>
+              </div>
+              <div className="menu-macro-numbers">
+                <strong>{Math.round(card.val).toLocaleString('vi-VN')}</strong>
+                <span>
+                  / {Math.round(card.target).toLocaleString('vi-VN')} {card.unit}
+                </span>
+              </div>
+              <div className="menu-macro-track">
+                <div
+                  className={`menu-macro-fill ${card.state}`}
+                  style={{ width: `${Math.min(100, card.pct)}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Energy Distribution & Variety Bar */}
+        <div className="menu-insights-bar">
+          <div className="menu-ratio-wrap">
+            <div className="menu-ratio-labels">
+              <span>Tỷ lệ năng lượng đa lượng:</span>
+              <span>
+                <i className="dot dot-p" /> Đạm <strong>{macroEnergyRatios.p}%</strong>
+              </span>
+              <span>
+                <i className="dot dot-f" /> Béo <strong>{macroEnergyRatios.f}%</strong>
+              </span>
+              <span>
+                <i className="dot dot-c" /> Tinh bột <strong>{macroEnergyRatios.c}%</strong>
+              </span>
+            </div>
+            <div className="menu-ratio-track">
+              <div className="ratio-seg ratio-p" style={{ width: `${macroEnergyRatios.p}%` }} />
+              <div className="ratio-seg ratio-f" style={{ width: `${macroEnergyRatios.f}%` }} />
+              <div className="ratio-seg ratio-c" style={{ width: `${macroEnergyRatios.c}%` }} />
+            </div>
+          </div>
+
+          <div className="menu-variety-badges">
+            <span className="variety-pill">
+              <strong>{periodStats.uniqueIngredients}</strong> nguyên liệu khác nhau
+            </span>
+            {period !== 'day' && (
+              <span className="variety-pill variety-pill-ok">
+                {periodStats.adjacentRepeats === 0
+                  ? '✓ Không trùng lặp ngày liền kề'
+                  : `${periodStats.adjacentRepeats} món lặp liền kề`}
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* WEEKLY OVERVIEW STRIP */}
+      {period === 'week' && currentDays.length > 0 && (
+        <section className="week-overview-strip">
+          {currentDays.map((day, idx) => {
+            const isSelected = idx === selectedDayIndex;
+            const state = getComplianceState(day.totals.energy, targetMacros.energy);
+            const thumbs = day.slots
+              .flatMap((s) => s.items)
+              .filter((i) => i.img_path)
+              .slice(0, 4);
+
+            return (
+              <button
+                key={day.id}
+                type="button"
+                className={`week-day-card${isSelected ? ' active' : ''}`}
+                onClick={() => setSelectedDayIndex(idx)}
+              >
+                <div className="week-day-head">
+                  <span className="week-day-name">{day.label}</span>
+                  <span className="week-day-date">{formatShortDate(day.dateISO)}</span>
+                </div>
+                <div className="week-day-kcal">
+                  <strong>{Math.round(day.totals.energy).toLocaleString('vi-VN')}</strong>
+                  <span>kcal</span>
+                </div>
+                <div className="week-day-mini-macros">
+                  <span>P {Math.round(day.totals.protein)}g</span>
+                  <span>F {Math.round(day.totals.fat)}g</span>
+                  <span>C {Math.round(day.totals.carb)}g</span>
+                </div>
+                <div className="week-day-thumbs">
+                  {thumbs.map((t, tIdx) => (
+                    <img
+                      key={`${t.id}-${tIdx}`}
+                      src={normalizeImagePath(t.img_path) || ''}
+                      alt={t.name_vn}
+                      loading="lazy"
+                    />
+                  ))}
+                  <span className={`compliance-dot ${state}`} />
+                </div>
+              </button>
+            );
+          })}
+        </section>
+      )}
+
+      {/* MONTHLY 30-DAY CALENDAR GRID */}
+      {period === 'month' && currentDays.length > 0 && (
+        <section className="month-calendar-section">
+          <div className="month-calendar-header">
+            <span>T2</span>
+            <span>T3</span>
+            <span>T4</span>
+            <span>T5</span>
+            <span>T6</span>
+            <span>T7</span>
+            <span>CN</span>
+          </div>
+          <div className="month-calendar-grid">
+            {currentDays.map((day, idx) => {
+              const isSelected = idx === selectedDayIndex;
+              const state = getComplianceState(day.totals.energy, targetMacros.energy);
+              const thumbs = day.slots
+                .flatMap((s) => s.items)
+                .filter((i) => i.img_path)
+                .slice(0, 3);
+
+              return (
+                <button
+                  key={day.id}
+                  type="button"
+                  className={`month-day-cell${isSelected ? ' active' : ''}`}
+                  onClick={() => setSelectedDayIndex(idx)}
+                >
+                  <div className="month-cell-top">
+                    <span className="month-cell-num">{day.label}</span>
+                    <span className="month-cell-date">{formatShortDate(day.dateISO)}</span>
+                  </div>
+                  <div className="month-cell-kcal">
+                    <span className={`compliance-dot ${state}`} />
+                    <strong>{Math.round(day.totals.energy)} kcal</strong>
+                  </div>
+                  <div className="month-cell-thumbs">
+                    {thumbs.map((t, tIdx) => (
+                      <img
+                        key={`${t.id}-${tIdx}`}
+                        src={normalizeImagePath(t.img_path) || ''}
+                        alt={t.name_vn}
+                        loading="lazy"
+                      />
+                    ))}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* DETAILED 4-MEAL BREAKDOWN FOR SELECTED DAY */}
+      {inspectedDay && (
+        <section className="day-detail-section">
+          <div className="day-detail-header">
+            <div>
+              <h2 className="day-detail-title">
+                {inspectedDay.label}
+                {inspectedDay.dateISO ? ` · ${formatFullDate(inspectedDay.dateISO)}` : ''}
+              </h2>
+              <span className="day-detail-sub">
+                Tổng ngày: <strong>{Math.round(inspectedDay.totals.energy)} kcal</strong> · Đạm{' '}
+                <strong>{Math.round(inspectedDay.totals.protein)}g</strong> · Béo{' '}
+                <strong>{Math.round(inspectedDay.totals.fat)}g</strong> · Tinh bột{' '}
+                <strong>{Math.round(inspectedDay.totals.carb)}g</strong>
+              </span>
+            </div>
+            {period !== 'day' && (
+              <div className="day-nav-controls">
                 <button
                   type="button"
                   className="btn"
-                  style={{ padding: '4px 10px', fontSize: 11 }}
+                  disabled={selectedDayIndex <= 0}
+                  onClick={() => setSelectedDayIndex((i) => Math.max(0, i - 1))}
                 >
-                  CHỌN
+                  ← Ngày trước
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={selectedDayIndex >= currentDays.length - 1}
+                  onClick={() =>
+                    setSelectedDayIndex((i) => Math.min(currentDays.length - 1, i + 1))
+                  }
+                >
+                  Ngày tiếp →
                 </button>
               </div>
-            ))
-          )}
-        </div>
-      </Modal>
+            )}
+          </div>
+
+          <div className="meal-slots-grid">
+            {inspectedDay.slots.map((slotObj) => {
+              const meta = SLOT_META[slotObj.slot];
+              return (
+                <div key={slotObj.slot} className="meal-slot-card">
+                  <div className="meal-slot-header">
+                    <div className="meal-slot-title-wrap">
+                      <span className={`meal-slot-badge ${meta.badgeClass}`}>{meta.title}</span>
+                      <span className="meal-slot-time">{meta.subtitle}</span>
+                    </div>
+                    <div className="meal-slot-kcal">
+                      <strong>{Math.round(slotObj.energy)}</strong> kcal
+                    </div>
+                  </div>
+
+                  <div className="meal-slot-items">
+                    {slotObj.items.map((item) => {
+                      const imgUrl = normalizeImagePath(item.img_path);
+                      return (
+                        <div key={`${slotObj.slot}-${item.id}`} className="meal-food-row">
+                          <div className="meal-food-thumb">
+                            {imgUrl ? (
+                              <img src={imgUrl} alt={item.name_vn} loading="lazy" />
+                            ) : (
+                              <span>{item.name_vn.charAt(0)}</span>
+                            )}
+                          </div>
+                          <div className="meal-food-info">
+                            <span className="meal-food-name">{item.name_vn}</span>
+                            <span className="meal-food-macros">
+                              {Math.round(item.energy)} kcal · Đạm {item.protein.toFixed(1)}g · Béo{' '}
+                              {item.fat.toFixed(1)}g · Carb {item.carb.toFixed(1)}g
+                            </span>
+                          </div>
+                          <span className="meal-food-grams">{item.amount_g}g</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="meal-slot-footer">
+                    <span>Đạm {slotObj.protein.toFixed(1)}g</span>
+                    <span>Béo {slotObj.fat.toFixed(1)}g</span>
+                    <span>Carb {slotObj.carb.toFixed(1)}g</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
